@@ -1,20 +1,18 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# GymBuddy UI
 
-# Run and deploy your AI Studio app
+This project ships a single-page Vite app with a guided onboarding flow and a dashboard tuned for uploading body stats, capturing goals, and previewing AI-powered recommendations.
 
-This contains everything you need to run your app locally.
+## Screens overview
 
-View your app in AI Studio: https://ai.studio/apps/782fb6d3-64b7-45c3-9e58-62fc7362d26b
+1. **Welcome screen** – the entry point. Users enter their name before the app advances to preferences.
+2. **Preferences screen** – choose activity level and dietary focus (no redundant icons or unnecessary options). Saving preferences shows a brief “Welcome Back” confirmation before landing on the dashboard.
+3. **Welcome back highlight** – celebrates the saved preferences and automatically transitions into the home/upload experience.
+4. **Home dashboard** – hosts upload/manual entry cards, a stylish manual entry slider group (weight/height/body fat), a “Set Physique Goals” section with weight/body-fat sliders plus a target timeline slider, the overlay prompt card, and an “Analysis & AI” CTA button that navigates to the insights view.
+5. **Analysis screen** – areas for graphs, AI diet/training cues, and CTA to return to uploads.
 
-## Run Locally
+## Running locally
 
-**Prerequisites:**  Node.js
+1. Install dependencies: `npm install`
+2. Start the dev server: `npm run dev`
 
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Vite runs on port 3000 by default and hot reload is enabled while the process is running.

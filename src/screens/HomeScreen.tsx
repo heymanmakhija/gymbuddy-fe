@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { ArrowRight, CloudUpload, FileEdit, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { PreferenceSnapshot } from '../types';
+import LogoIcon from '../components/LogoIcon';
 
 interface HomeScreenProps {
   userName: string;
@@ -43,9 +44,12 @@ export default function HomeScreen({
           animate={{ opacity: 1, x: 0 }}
           className="space-y-2"
         >
-          <h2 className="text-4xl font-headline font-bold tracking-tight text-on-surface">
-            Good day, {userName}
-          </h2>
+          <div className="flex items-center gap-3">
+            <LogoIcon size={32} />
+            <h2 className="text-4xl font-headline font-bold tracking-tight text-on-surface">
+              Good day, {userName}
+            </h2>
+          </div>
           <p className="text-on-surface-variant font-medium">
             Ready to crush your physique goals today?
           </p>

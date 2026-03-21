@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
-import { Bolt, ArrowRight, ShieldCheck, Sparkles, User as UserIcon } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Sparkles, User as UserIcon } from 'lucide-react';
+import LogoIcon from '../components/LogoIcon';
 
 interface WelcomeScreenProps {
   onStart: (name: string) => void;
@@ -27,10 +28,8 @@ export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
       >
         {/* Logo */}
         <header className="mb-12 bg-white/80 backdrop-blur-xl px-6 py-3 rounded-full border border-white/60 shadow-xl">
-          <div className="flex items-center justify-center space-x-3">
-            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/30">
-              <Bolt className="text-on-primary fill-current" size={24} />
-            </div>
+          <div className="flex items-center justify-center gap-3">
+            <LogoIcon />
             <span className="font-headline font-bold tracking-tighter text-2xl text-on-surface">GYMBUDDY</span>
           </div>
         </header>
