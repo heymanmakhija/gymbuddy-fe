@@ -1,4 +1,4 @@
-import { Home, BarChart2, User } from 'lucide-react';
+import { Home, User } from 'lucide-react';
 import { Tab } from '../types';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -15,7 +15,6 @@ interface BottomNavBarProps {
 export default function BottomNavBar({ activeTab, onTabChange }: BottomNavBarProps) {
   const tabs = [
     { id: 'home' as Tab, label: 'Home', icon: Home },
-    { id: 'analysis' as Tab, label: 'Analysis', icon: BarChart2 },
     { id: 'profile' as Tab, label: 'Profile', icon: User },
   ];
 

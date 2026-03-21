@@ -1,4 +1,11 @@
-export type Tab = 'home' | 'analysis' | 'profile';
+export type Tab = 'home' | 'profile';
+
+export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very-active';
+
+export interface PreferenceSnapshot {
+  activityLevel: ActivityLevel;
+  dietary: string[];
+}
 
 export interface UserStats {
   weight: number;
