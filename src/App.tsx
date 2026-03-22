@@ -11,6 +11,14 @@ import { motion, AnimatePresence } from 'motion/react';
 
 type Theme = 'light' | 'dark';
 
+interface CreateUserResponse {
+  status: string;
+  data: {
+    id: string;
+    name: string;
+  };
+}
+
 export default function App() {
   const [isStarted, setIsStarted] = useState(false);
   const [userName, setUserName] = useState('');
@@ -34,15 +42,73 @@ export default function App() {
   }, [theme]);
 
   const toggleTheme = () => setTheme((current) => (current === 'light' ? 'dark' : 'light'));
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
+  const [createUserError, setCreateUserError] = useState<string | null>(null);
 
   const handleStart = (name: string) => {
-    setUserName(name || 'Alex');
-    setIsStarted(true);
-    setStage('preferences');
+    const trimmedName = name.trim();
+    const payloadName = trimmedName.length ? trimmedName : 'Alex';
+
+    setIsCreatingUser(true);
+    setCreateUserError(null);
+
+    fetch('http://localhost:8083/gb/users', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name: payloadName }),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          let serverMessage: string | undefined;
+          try {
+            const errorPayload = await res.json();
+            if (typeof errorPayload?.message === 'string') {
+              serverMessage = errorPayload.message;
+            }
+          } catch {
+            serverMessage = undefined;
+          }
+
+          let fallbackMessage: string;
+          if (res.status === 409) {
+            fallbackMessage = 'That name already exists; please pick another.';
+          } else if (res.status === 400) {
+            fallbackMessage = 'Please enter a valid name.';
+          } else {
+            fallbackMessage = `Server responded with ${res.status}.`;
+          }
+
+          throw new Error(serverMessage ?? fallbackMessage);
+        }
+
+        return res.json() as Promise<CreateUserResponse>;
+      })
+      .then((body) => {
+        setUserName(body.data.name ?? payloadName);
+        setIsStarted(true);
+        setStage('preferences');
+      })
+      .catch((err) => {
+        console.error(err);
+        setCreateUserError(err instanceof Error ? err.message : 'Unable to reach the server.');
+      })
+      .finally(() => {
+        setIsCreatingUser(false);
+      });
   };
 
   if (!isStarted) {
-    return <WelcomeScreen onStart={handleStart} theme={theme} onToggleTheme={toggleTheme} />;
+    return (
+      <WelcomeScreen
+        onStart={handleStart}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        isCreatingUser={isCreatingUser}
+        error={createUserError}
+      />
+    );
   }
 
   const handlePreferencesSave = (snapshot: PreferenceSnapshot) => {

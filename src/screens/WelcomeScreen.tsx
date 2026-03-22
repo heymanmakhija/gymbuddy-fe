@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Moon, ShieldCheck, Sparkles, SunMedium, User as UserIcon } from 'lucide-react';
 import LogoIcon from '../components/LogoIcon';
@@ -6,9 +7,23 @@ interface WelcomeScreenProps {
   onStart: (name: string) => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  isCreatingUser: boolean;
+  error: string | null;
 }
 
-export default function WelcomeScreen({ onStart, theme, onToggleTheme }: WelcomeScreenProps) {
+export default function WelcomeScreen({
+  onStart,
+  theme,
+  onToggleTheme,
+  isCreatingUser,
+  error,
+}: WelcomeScreenProps) {
+  const [name, setName] = useState('Alex');
+
+  const handleSubmit = () => {
+    onStart(name);
+  };
+
   return (
     <div className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden">
       {/* Background with overlay */}
@@ -67,12 +82,15 @@ export default function WelcomeScreen({ onStart, theme, onToggleTheme }: Welcome
                 className="w-full bg-surface-container-lowest/90 text-on-surface placeholder:text-on-surface-variant/70 border-2 border-transparent rounded-2xl py-4 pl-14 pr-6 focus:border-primary/40 focus:bg-surface-container-lowest focus:ring-0 transition-all text-lg font-medium outline-none shadow-sm"
                 placeholder="Enter your name"
                 type="text"
-                defaultValue="Alex"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
               />
             </div>
 
             <button 
-              onClick={() => onStart('Alex')}
+              onClick={handleSubmit}
+              disabled={isCreatingUser}
+              aria-busy={isCreatingUser}
               className="relative overflow-hidden w-full py-4 px-8 rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary font-headline font-semibold text-lg tracking-wide shadow-xl shadow-primary/40 hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center space-x-3"
             >
               <span className="shine-overlay" aria-hidden="true"></span>
@@ -81,6 +99,9 @@ export default function WelcomeScreen({ onStart, theme, onToggleTheme }: Welcome
                 <ArrowRight size={20} />
               </span>
             </button>
+            {error && (
+              <p className="text-sm text-center text-red-400">{error}</p>
+            )}
           </div>
         </div>
 

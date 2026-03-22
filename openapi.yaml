@@ -1,0 +1,389 @@
+openapi: 3.0.3
+info:
+  title: GymBuddy Backend Contract
+  version: 1.0.0
+  description: API surface that feeds the GymBuddy dashboard/workflow.
+  contact:
+    name: GymBuddy Platform Team
+    email: contact@gymbuddy.example.com
+servers:
+  - url: https://api.gymbuddy.example.com
+tags:
+  - name: Users
+    description: Operations around user creation and personalization.
+  - name: Activities
+    description: Manual body-stats uploads from the home screen.
+  - name: Analytics
+    description: Goal-based analysis results for the performance dashboard.
+paths:
+  /users:
+    post:
+      summary: Create a new user
+      description: Registers a user name so uploads, preferences, and reports can be tied to it.
+      operationId: createUser
+      tags:
+        - Users
+      requestBody:
+        description: User identity payload
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreationRequest'
+      responses:
+        '201':
+          description: Created user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          description: Name already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /activity:
+    post:
+      summary: Record a user activity
+      description: Store the manual body stats collected on the home screen.
+      operationId: recordActivity
+      tags:
+        - Activities
+      requestBody:
+        description: Latest weight/height/body-fat values from the manual log
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityRequest'
+      responses:
+        '201':
+          description: Activity created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /data:
+    get:
+      summary: Retrieve dashboard-ready data for an existing user
+      description: Surface the latest metrics, preferences, and uploads for the selected user.
+      operationId: getUserData
+      tags:
+        - Users
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Aggregated user data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+
+  /analyse:
+    post:
+      summary: Run dashboard analysis
+      description: Evaluate the sliders/text goal inputs and return dashboard-ready predictions.
+      operationId: analyzeGoals
+      tags:
+        - Analytics
+      requestBody:
+        description: Scan or manual payload that fuels the analysis
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisRequest'
+      responses:
+        '200':
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          description: Service temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    UserCreationRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: "Visible name for the user (unique)."
+
+    UserResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    ActivityRequest:
+      type: object
+      required:
+        - userId
+        - weight
+        - height
+        - bodyFat
+      properties:
+        userId:
+          type: string
+          format: uuid
+        weight:
+          type: number
+          description: Latest body weight the user dialed in via the manual log (kg)
+        height:
+          type: number
+          description: Latest height entry (cm)
+        bodyFat:
+          type: number
+          description: Latest body fat percentage entry
+
+    ActivityResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          type: object
+          properties:
+            recordedAt:
+              type: string
+              format: date-time
+            metrics:
+              type: object
+              properties:
+                weight:
+                  type: number
+                height:
+                  type: number
+                bodyFat:
+                  type: number
+
+    Preference:
+      type: object
+      properties:
+        activityLevel:
+          type: string
+        dietary:
+          type: array
+          items:
+            type: string
+
+    Metrics:
+      type: object
+      properties:
+        weight:
+          type: number
+          format: float
+        bodyFat:
+          type: number
+          format: float
+        muscleMass:
+          type: number
+          format: float
+        recordedAt:
+          type: string
+          format: date-time
+
+    UploadRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        uploadedAt:
+          type: string
+          format: date-time
+
+    DataResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          type: object
+          properties:
+            userId:
+              type: string
+              format: uuid
+            preferences:
+              $ref: '#/components/schemas/Preference'
+            metrics:
+              $ref: '#/components/schemas/Metrics'
+            lastScanDate:
+              type: string
+              format: date-time
+            uploads:
+              type: array
+              items:
+                $ref: '#/components/schemas/UploadRecord'
+
+    AnalysisRequest:
+      type: object
+      required:
+        - userId
+        - targetWeight
+        - targetBodyFat
+        - targetTimelineMonths
+      properties:
+        userId:
+          type: string
+          format: uuid
+        targetWeight:
+          type: number
+          description: Slider value for the physique goal weight (kg)
+        targetBodyFat:
+          type: number
+          description: Slider for goal body fat (%)
+        targetTimelineMonths:
+          type: integer
+          description: Number of months selected on the goal timeline slider
+        customGoal:
+          type: string
+          description: Text the user enters in the “Capture a goal” textarea
+
+    AnalysisResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          type: object
+          properties:
+            targetGoal:
+              type: object
+              properties:
+                targetWeight:
+                  type: number
+                targetBodyFat:
+                  type: number
+                targetTimelineMonths:
+                  type: integer
+            metrics:
+              type: array
+              items:
+                type: object
+                properties:
+                  title:
+                    type: string
+                  value:
+                    type: string
+                  unit:
+                    type: string
+                  change:
+                    type: string
+                  trend:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        month:
+                          type: string
+                        value:
+                          type: number
+            insights:
+              type: array
+              items:
+                type: string
+            recommendations:
+              type: array
+              items:
+                type: string
+            resources:
+              type: array
+              items:
+                type: object
+                properties:
+                  title:
+                    type: string
+                  image:
+                    type: string
+                    format: uri
+                  tag:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: string
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: error
+        message:
+          type: string
+        code:
+          type: string
+
+  responses:
+    ValidationError:
+      description: Invalid request payload
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UserNotFound:
+      description: User does not exist
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
