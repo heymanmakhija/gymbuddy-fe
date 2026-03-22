@@ -27,6 +27,7 @@ export default function App() {
   const [preferences, setPreferences] = useState<PreferenceSnapshot | null>(null);
   const [userAge] = useState(28);
   const [userHeight] = useState(178);
+  const [userId, setUserId] = useState<string | null>(null);
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === 'undefined') {
       return 'light';
@@ -44,6 +45,8 @@ export default function App() {
   const toggleTheme = () => setTheme((current) => (current === 'light' ? 'dark' : 'light'));
   const [isCreatingUser, setIsCreatingUser] = useState(false);
   const [createUserError, setCreateUserError] = useState<string | null>(null);
+  const [isSavingPreferences, setIsSavingPreferences] = useState(false);
+  const [preferencesSaveError, setPreferencesSaveError] = useState<string | null>(null);
 
   const handleStart = (name: string) => {
     const trimmedName = name.trim();
@@ -86,6 +89,7 @@ export default function App() {
         return res.json() as Promise<CreateUserResponse>;
       })
       .then((body) => {
+        setUserId(body.data.id);
         setUserName(body.data.name ?? payloadName);
         setIsStarted(true);
         setStage('preferences');
@@ -112,8 +116,52 @@ export default function App() {
   }
 
   const handlePreferencesSave = (snapshot: PreferenceSnapshot) => {
-    setPreferences(snapshot);
-    setStage('upload');
+    if (!userId) {
+      setPreferencesSaveError('Please complete the welcome step first.');
+      return;
+    }
+
+    setIsSavingPreferences(true);
+    setPreferencesSaveError(null);
+
+    fetch('http://localhost:8083/gb/preferences/activity', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        userId,
+        activityLevel: snapshot.activityLevel,
+        dietaryFocus: snapshot.dietary,
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          let payload;
+          try {
+            payload = await res.json();
+          } catch {
+            payload = null;
+          }
+
+          const message =
+            payload?.message ?? `Server responded with ${res.status}.`;
+          throw new Error(message);
+        }
+
+        return res.json();
+      })
+      .then(() => {
+        setPreferences(snapshot);
+        setStage('upload');
+      })
+      .catch((err) => {
+        console.error(err);
+        setPreferencesSaveError(err instanceof Error ? err.message : 'Unable to save preferences.');
+      })
+      .finally(() => {
+        setIsSavingPreferences(false);
+      });
   };
 
   const goToUpload = () => {
@@ -140,6 +188,8 @@ export default function App() {
               <PreferencesScreen
                 initialPreferences={preferences ?? undefined}
                 onSave={handlePreferencesSave}
+                isSaving={isSavingPreferences}
+                error={preferencesSaveError}
               />
             </motion.div>
           )}

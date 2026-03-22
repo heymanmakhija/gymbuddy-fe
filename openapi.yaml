@@ -15,6 +15,8 @@ tags:
     description: Manual body-stats uploads from the home screen.
   - name: Analytics
     description: Goal-based analysis results for the performance dashboard.
+  - name: Preferences
+    description: Persisted selections from the preferences screen.
 paths:
   /users:
     post:
@@ -81,6 +83,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /preferences/activity:
+    post:
+      summary: Persist the manual preferences screen values
+      description: Saves the selected activity level and dietary focus for the logged-in user.
+      operationId: saveUserPreferences
+      tags:
+        - Preferences
+      requestBody:
+        description: User identifier plus preference selections
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferencesActivityRequest'
+      responses:
+        '200':
+          description: Preferences acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferencesResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
 
   /data:
     get:
@@ -211,6 +239,33 @@ components:
                   type: number
                 bodyFat:
                   type: number
+
+    PreferencesActivityRequest:
+      type: object
+      required:
+        - userId
+        - activityLevel
+        - dietaryFocus
+      properties:
+        userId:
+          type: string
+          format: uuid
+        activityLevel:
+          type: string
+          description: Selection from the “Activity Level” cards.
+        dietaryFocus:
+          type: array
+          items:
+            type: string
+
+    PreferencesResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          $ref: '#/components/schemas/Preference'
 
     Preference:
       type: object

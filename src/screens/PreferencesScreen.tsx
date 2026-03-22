@@ -6,6 +6,8 @@ import { ActivityLevel, PreferenceSnapshot } from '../types';
 interface PreferencesScreenProps {
   initialPreferences?: PreferenceSnapshot;
   onSave: (payload: PreferenceSnapshot) => void;
+  isSaving?: boolean;
+  error?: string | null;
 }
 
 const activityOptions: { value: ActivityLevel; label: string; description: string }[] = [
@@ -18,7 +20,12 @@ const activityOptions: { value: ActivityLevel; label: string; description: strin
 
 const dietaryOptions = ['low-carb', 'high-protein', 'plant-forward', 'family-friendly'];
 
-export default function PreferencesScreen({ initialPreferences, onSave }: PreferencesScreenProps) {
+export default function PreferencesScreen({
+  initialPreferences,
+  onSave,
+  isSaving = false,
+  error,
+}: PreferencesScreenProps) {
   const [activityLevel, setActivityLevel] = useState<ActivityLevel>(initialPreferences?.activityLevel ?? 'moderate');
   const [dietary, setDietary] = useState<string[]>(initialPreferences?.dietary ?? ['high-protein']);
 
@@ -27,6 +34,9 @@ export default function PreferencesScreen({ initialPreferences, onSave }: Prefer
   };
 
   const handleSubmit = () => {
+    if (isSaving) {
+      return;
+    }
     onSave({ activityLevel, dietary });
   };
 
@@ -104,15 +114,20 @@ export default function PreferencesScreen({ initialPreferences, onSave }: Prefer
           </div>
         </div>
 
-        <div className="flex justify-end pt-4">
+        <div className="flex flex-col items-end gap-2 pt-4">
           <button
             type="button"
             onClick={handleSubmit}
-            className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-6 py-3 text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90"
+            disabled={isSaving}
+            aria-busy={isSaving}
+            className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-6 py-3 text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <span className="shine-overlay" aria-hidden="true"></span>
-            <span className="relative z-10">Save & Continue</span>
+            <span className="relative z-10">{isSaving ? 'Saving...' : 'Save & Continue'}</span>
           </button>
+          {error && (
+            <p className="text-xs text-right text-red-400">{error}</p>
+          )}
         </div>
       </div>
     </motion.section>
