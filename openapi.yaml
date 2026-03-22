@@ -257,6 +257,8 @@ components:
         - userId
         - activityLevel
         - dietaryFocus
+        - gender
+        - age
       properties:
         userId:
           type: string
@@ -268,6 +270,14 @@ components:
           type: array
           items:
             type: string
+        gender:
+          type: string
+          description: Selection from the Gender cards.
+        age:
+          type: integer
+          minimum: 10
+          maximum: 100
+          description: Age in years (between 10 and 100).
 
     PreferencesResponse:
       type: object
@@ -287,6 +297,11 @@ components:
           type: array
           items:
             type: string
+        gender:
+          type: string
+        age:
+          type: integer
+          description: Age in years.
 
     Metrics:
       type: object

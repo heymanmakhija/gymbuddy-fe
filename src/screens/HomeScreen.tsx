@@ -55,6 +55,12 @@ export default function HomeScreen({
       )
     : '';
 
+  const formatGenderLabel = (gender: PreferenceSnapshot['gender']) =>
+    gender.charAt(0).toUpperCase() + gender.slice(1);
+
+  const formatAgeLabel = (age: PreferenceSnapshot['age']) =>
+    age != null ? `${age} years old` : 'Not provided yet';
+
   return (
     <div className="max-w-4xl mx-auto px-6 pb-32">
       {/* Welcome Header */}
@@ -102,6 +108,8 @@ export default function HomeScreen({
                   You prefer {preferences.activityLevel.replace(/-/g, ' ')} energy.
                 </p>
                 <p>Dietary focus: {preferences.dietary.join(', ')}.</p>
+                <p>Gender: {formatGenderLabel(preferences.gender)}.</p>
+                <p>Age: {formatAgeLabel(preferences.age)}.</p>
                 <button
                   onClick={onEditPreferences}
                   className="mt-3 inline-flex items-center gap-2 text-xs uppercase tracking-[0.3em] font-bold text-primary"
@@ -163,9 +171,9 @@ export default function HomeScreen({
                 </div>
               </div>
               <div className="space-y-3 relative z-10">
-                <StyledInput label="Weight" unit="kg" value={manualWeight} onChange={setManualWeight} min={40} max={160} />
-                <StyledInput label="Height" unit="cm" value={manualHeight} onChange={setManualHeight} min={140} max={210} />
-                <StyledInput label="Body Fat" unit="%" value={manualFat} onChange={setManualFat} min={2} max={40} />
+                <StyledInput label="Weight" unit="kg" value={manualWeight} onChange={setManualWeight} min={40} max={160} step={0.5} />
+                <StyledInput label="Height" unit="cm" value={manualHeight} onChange={setManualHeight} min={140} max={210} step={1} />
+                <StyledInput label="Body Fat" unit="%" value={manualFat} onChange={setManualFat} min={2} max={40} step={0.5} />
               </div>
               <button
                 type="button"

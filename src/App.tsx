@@ -169,6 +169,8 @@ export default function App() {
         userId,
         activityLevel: snapshot.activityLevel,
         dietaryFocus: snapshot.dietary,
+        gender: snapshot.gender,
+        age: snapshot.age,
       }),
     })
       .then(async (res) => {

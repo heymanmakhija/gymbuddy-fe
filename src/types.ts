@@ -1,8 +1,12 @@
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very-active';
 
+export type Gender = 'female' | 'male';
+
 export interface PreferenceSnapshot {
   activityLevel: ActivityLevel;
   dietary: string[];
+  gender: Gender;
+  age: number | null;
 }
 
 export interface UserStats {
