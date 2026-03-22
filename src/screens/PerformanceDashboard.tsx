@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import {
   LineChart,
@@ -161,6 +162,12 @@ interface PerformanceDashboardProps {
 }
 
 export default function PerformanceDashboard({ onReturn }: PerformanceDashboardProps) {
+  const headerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    headerRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }, []);
+
   return (
     <div className="min-h-[80vh] relative">
       <div className="absolute inset-0 pointer-events-none">
@@ -173,7 +180,10 @@ export default function PerformanceDashboard({ onReturn }: PerformanceDashboardP
         <div className="absolute inset-0 bg-gradient-to-b from-surface via-surface/80 to-surface" />
       </div>
 
-      <header className="relative z-10 border-b border-outline-variant/20 bg-surface/80 backdrop-blur-md mb-8">
+      <header
+        ref={headerRef}
+        className="relative z-10 border-b border-outline-variant/20 bg-surface/80 backdrop-blur-md mb-8"
+      >
         <div className="max-w-6xl mx-auto px-6 py-4">
           <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Performance Dashboard</p>
           <h1 className="text-3xl font-headline font-bold text-on-surface tracking-tight">Analysis</h1>
