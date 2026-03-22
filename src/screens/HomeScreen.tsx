@@ -58,7 +58,7 @@ export default function HomeScreen({
 
       <div className="space-y-10">
         {/* Last Scan Result Card */}
-        <motion.section 
+      <motion.section 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
@@ -141,12 +141,6 @@ export default function HomeScreen({
                 <StyledInput label="Height" unit="cm" value={manualHeight} onChange={setManualHeight} min={140} max={210} />
                 <StyledInput label="Body Fat" unit="%" value={manualFat} onChange={setManualFat} min={2} max={40} />
               </div>
-              <button
-                className="relative z-10 mt-6 rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary py-3 text-sm font-semibold shadow-lg shadow-primary/30 hover:opacity-90 transition"
-                type="button"
-              >
-                Save manual entry
-              </button>
             </div>
           </div>
         </section>
@@ -228,21 +222,20 @@ export default function HomeScreen({
 
           {/* Action Buttons */}
           <div className="pt-4 flex gap-4">
-            <button
-              className="flex-1 bg-surface-container-highest text-on-surface font-headline font-bold py-4 rounded-2xl active:scale-95 transition-transform flex items-center justify-center gap-2"
-              type="button"
-              onClick={() => {
-                setWeight(defaultWeight);
-                setBodyFat(defaultBodyFat);
-                setTargetDuration(defaultDurationIndex);
-              }}
-            >
-              <RotateCcw size={18} />
-              Reset
-            </button>
-            <button className="flex-[2] bg-primary text-on-primary font-headline font-bold py-4 rounded-2xl shadow-lg shadow-primary/20 active:scale-95 transition-transform">
-              Save Goals
-            </button>
+            <div className="flex justify-end">
+              <button
+                className="bg-surface-container-highest text-on-surface font-headline font-bold py-3 px-6 rounded-2xl active:scale-95 transition-transform flex items-center gap-2"
+                type="button"
+                onClick={() => {
+                  setWeight(defaultWeight);
+                  setBodyFat(defaultBodyFat);
+                  setTargetDuration(defaultDurationIndex);
+                }}
+              >
+                <RotateCcw size={18} />
+                Reset
+              </button>
+            </div>
           </div>
         </div>
       </motion.section>
@@ -255,13 +248,10 @@ export default function HomeScreen({
         >
           <div className="flex justify-between items-center">
             <h3 className="text-xl font-headline font-bold text-on-surface">Capture a Goal</h3>
-            <span className="text-xs uppercase tracking-[0.32em] text-on-surface-variant font-label">
-              Prompt
-            </span>
           </div>
 
           <p className="text-sm text-on-surface-variant">
-            Describe the next milestone you want to chase—your diet, training focus, or lifestyle comment.
+            Describe the next milestone you want to chase - your diet, training focus, or lifestyle comment.
           </p>
 
           <textarea
@@ -271,20 +261,6 @@ export default function HomeScreen({
             className="w-full min-h-[120px] resize-none rounded-2xl border border-outline-variant/40 bg-surface-container-highest/70 p-4 text-sm font-body leading-6 focus:border-primary focus:ring-2 focus:ring-primary/30 transition"
           />
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <button
-              onClick={onEditPreferences}
-              className="sm:text-sm text-xs uppercase tracking-[0.35em] font-semibold text-on-surface-variant hover:text-primary transition"
-            >
-              Update preferences
-            </button>
-            <button
-              className="px-5 py-3 bg-primary text-on-primary font-headline font-bold rounded-2xl shadow-lg shadow-primary/30 hover:bg-primary/90 transition"
-              type="button"
-            >
-              Lock this goal
-            </button>
-          </div>
         </motion.section>
 
         <motion.section
@@ -295,18 +271,20 @@ export default function HomeScreen({
         >
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-headline font-bold text-on-surface">Analysis & AI</h3>
-            <span className="text-xs uppercase tracking-[0.32em] text-on-surface-variant font-label">Preview</span>
           </div>
           <p className="text-sm text-on-surface-variant">
             Run the planner to see a graph of how your metrics are tracking and the latest AI recommendations.
           </p>
           <button
             type="button"
-            className="flex items-center justify-between rounded-2xl border border-outline-variant/60 px-5 py-4 w-full text-sm font-semibold text-on-surface transition hover:border-primary/80"
+            className="relative overflow-hidden flex items-center justify-between rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-5 py-4 w-full text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90"
             onClick={onViewAnalysis}
           >
-            <span>View analysis report</span>
-            <ArrowRight size={16} />
+            <span className="shine-overlay" aria-hidden="true"></span>
+            <span className="relative z-10 flex items-center justify-between w-full">
+              <span>View analysis report</span>
+              <ArrowRight size={16} />
+            </span>
           </button>
         </motion.section>
       </div>

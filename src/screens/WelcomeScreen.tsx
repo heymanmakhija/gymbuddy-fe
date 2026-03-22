@@ -69,21 +69,14 @@ export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
         </div>
 
         {/* Footer badges */}
-        <footer className="mt-12 w-full flex flex-col items-center">
-          <div className="bg-white/70 backdrop-blur-md px-4 py-1.5 rounded-full mb-6 border border-white/50 shadow-sm">
-            <p className="text-on-surface font-label text-[10px] uppercase tracking-[0.25em] font-bold">
-              Powered by Kinetic Performance Engine
-            </p>
+        <footer className="mt-12 w-full flex items-center justify-center space-x-4">
+          <div className="flex items-center space-x-2 text-on-surface text-xs font-bold bg-white/50 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/30 shadow-sm">
+            <ShieldCheck size={14} />
+            <span>Privacy First</span>
           </div>
-          <div className="flex space-x-4">
-            <div className="flex items-center space-x-2 text-on-surface text-xs font-bold bg-white/50 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/30 shadow-sm">
-              <ShieldCheck size={14} />
-              <span>Privacy First</span>
-            </div>
-            <div className="flex items-center space-x-2 text-on-surface text-xs font-bold bg-white/50 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/30 shadow-sm">
-              <Sparkles size={14} />
-              <span>AI Coaching</span>
-            </div>
+          <div className="flex items-center space-x-2 text-on-surface text-xs font-bold bg-white/50 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/30 shadow-sm">
+            <Sparkles size={14} />
+            <span>AI Coaching</span>
           </div>
         </footer>
       </motion.main>

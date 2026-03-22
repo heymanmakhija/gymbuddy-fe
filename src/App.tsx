@@ -7,6 +7,7 @@ import HomeScreen from './screens/HomeScreen';
 import PreferencesScreen from './screens/PreferencesScreen';
 import WelcomeBackScreen from './screens/WelcomeBackScreen';
 import AnalysisScreen from './screens/AnalysisScreen';
+import ProfileScreen from './screens/ProfileScreen';
 import { motion, AnimatePresence } from 'motion/react';
 
 export default function App() {
@@ -15,6 +16,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [stage, setStage] = useState<'preferences' | 'welcomeBack' | 'upload' | 'analysis'>('preferences');
   const [preferences, setPreferences] = useState<PreferenceSnapshot | null>(null);
+  const [userAge] = useState(28);
+  const [userHeight] = useState(178);
 
   const handleStart = (name: string) => {
     setUserName(name || 'Alex');
@@ -93,10 +96,13 @@ export default function App() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="px-6 py-12 text-center"
             >
-              <h2 className="text-2xl font-headline font-bold">Your Profile</h2>
-              <p className="text-on-surface-variant mt-2">Manage your settings and subscription.</p>
+              <ProfileScreen
+                userName={userName}
+                userAge={userAge}
+                userHeight={userHeight}
+                preferences={preferences}
+              />
             </motion.div>
           )}
 
