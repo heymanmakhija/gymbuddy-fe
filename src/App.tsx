@@ -16,6 +16,7 @@ interface CreateUserResponse {
   data: {
     id: string;
     name: string;
+    preferencesConfigured?: boolean;
   };
 }
 
@@ -92,7 +93,11 @@ export default function App() {
         setUserId(body.data.id);
         setUserName(body.data.name ?? payloadName);
         setIsStarted(true);
-        setStage('preferences');
+        if (body.data.preferencesConfigured) {
+          setStage('upload');
+        } else {
+          setStage('preferences');
+        }
       })
       .catch((err) => {
         console.error(err);

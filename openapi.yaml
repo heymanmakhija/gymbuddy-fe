@@ -190,6 +190,8 @@ components:
               format: uuid
             name:
               type: string
+            preferencesConfigured:
+              type: boolean
             createdAt:
               type: string
               format: date-time
