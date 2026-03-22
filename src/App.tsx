@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
-import { AnalysisResponseData, Tab, PreferenceSnapshot } from './types';
+import { AnalysisResponseData, LastScanSnapshot, PreferenceSnapshot } from './types';
 import TopAppBar from './components/TopAppBar';
-import BottomNavBar from './components/BottomNavBar';
 import WelcomeScreen from './screens/WelcomeScreen';
 import HomeScreen from './screens/HomeScreen';
 import PreferencesScreen from './screens/PreferencesScreen';
 import PerformanceDashboard from './screens/PerformanceDashboard';
-import ProfileScreen from './screens/ProfileScreen';
 import { motion, AnimatePresence } from 'motion/react';
 
 type Theme = 'light' | 'dark';
@@ -17,18 +15,23 @@ interface CreateUserResponse {
     id: string;
     name: string;
     preferencesConfigured?: boolean;
+    latestInput?: {
+      weight: number;
+      bodyFat: number;
+      muscleMass: number;
+    };
   };
 }
 
 export default function App() {
   const [isStarted, setIsStarted] = useState(false);
   const [userName, setUserName] = useState('');
-  const [activeTab, setActiveTab] = useState<Tab>('home');
   const [stage, setStage] = useState<'preferences' | 'upload' | 'analysis'>('preferences');
   const [preferences, setPreferences] = useState<PreferenceSnapshot | null>(null);
   const [userAge] = useState(28);
   const [userHeight] = useState(178);
   const [userId, setUserId] = useState<string | null>(null);
+  const [lastScan, setLastScan] = useState<LastScanSnapshot | null>(null);
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === 'undefined') {
       return 'light';
@@ -95,6 +98,17 @@ export default function App() {
       .then((body) => {
         setUserId(body.data.id);
         setUserName(body.data.name ?? payloadName);
+        if (body.data.latestInput) {
+          setLastScan({
+            weight: body.data.latestInput.weight,
+            bodyFat: body.data.latestInput.bodyFat,
+            smm: body.data.latestInput.muscleMass,
+            date: new Date().toISOString(),
+            status: 'LATEST',
+          });
+        } else {
+          setLastScan(null);
+        }
         setIsStarted(true);
         if (body.data.preferencesConfigured) {
           setStage('upload');
@@ -174,7 +188,6 @@ export default function App() {
 
   const goToUpload = () => {
     setStage('upload');
-    setActiveTab('home');
   };
 
   const enterPreferences = () => setStage('preferences');
@@ -255,7 +268,7 @@ export default function App() {
             </motion.div>
           )}
 
-          {stage === 'upload' && activeTab === 'home' && (
+          {stage === 'upload' && (
             <motion.div
               key="home"
               initial={{ opacity: 0, y: 10 }}
@@ -266,26 +279,11 @@ export default function App() {
               <HomeScreen
                 userName={userName}
                 preferences={preferences}
+                lastScan={lastScan}
                 onEditPreferences={enterPreferences}
                 onRunAnalysis={handleRunAnalysis}
                 isAnalyzing={isAnalyzing}
                 analysisError={analysisError}
-              />
-            </motion.div>
-          )}
-
-          {stage === 'upload' && activeTab === 'profile' && (
-            <motion.div
-              key="profile"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-            >
-              <ProfileScreen
-                userName={userName}
-                userAge={userAge}
-                userHeight={userHeight}
-                preferences={preferences}
               />
             </motion.div>
           )}
@@ -308,9 +306,6 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      {stage === 'upload' && (
-        <BottomNavBar activeTab={activeTab} onTabChange={setActiveTab} />
-      )}
     </div>
   );
 }

@@ -192,6 +192,15 @@ components:
               type: string
             preferencesConfigured:
               type: boolean
+            latestInput:
+              type: object
+              properties:
+                weight:
+                  type: number
+                bodyFat:
+                  type: number
+                muscleMass:
+                  type: number
             createdAt:
               type: string
               format: date-time

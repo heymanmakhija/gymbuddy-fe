@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { ArrowRight, CloudUpload, FileEdit, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
-import type { AnalysisMetric, PreferenceSnapshot } from '../types';
+import type { AnalysisMetric, LastScanSnapshot, PreferenceSnapshot } from '../types';
 import LogoIcon from '../components/LogoIcon';
 
 interface HomeScreenProps {
@@ -19,6 +19,7 @@ interface HomeScreenProps {
   }) => void;
   isAnalyzing: boolean;
   analysisError?: string | null;
+  lastScan?: LastScanSnapshot | null;
 }
 
 export default function HomeScreen({
@@ -28,6 +29,7 @@ export default function HomeScreen({
   onRunAnalysis,
   isAnalyzing,
   analysisError,
+  lastScan,
 }: HomeScreenProps) {
   const defaultWeight = 75;
   const defaultBodyFat = 12;
@@ -47,6 +49,11 @@ export default function HomeScreen({
   const [manualWeight, setManualWeight] = useState(manualDefaults.weight);
   const [manualHeight, setManualHeight] = useState(manualDefaults.height);
   const [manualFat, setManualFat] = useState(manualDefaults.fat);
+  const scanLabel = lastScan?.date
+    ? new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(
+        new Date(lastScan.date)
+      )
+    : '';
 
   return (
     <div className="max-w-4xl mx-auto px-6 pb-32">
@@ -70,57 +77,62 @@ export default function HomeScreen({
       </header>
 
       <div className="space-y-10">
-        {/* Last Scan Result Card */}
-      <motion.section 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="bg-surface-container-lowest/90 backdrop-blur-sm rounded-3xl p-6 shadow-[0_4px_40px_rgba(44,47,48,0.06)] border border-outline-variant/10"
-        >
-          <div className="flex justify-between items-start mb-6">
-            <div>
-              <span className="text-xs font-label uppercase tracking-widest text-on-surface-variant">Last Scan Result</span>
-              <h3 className="text-2xl font-headline font-bold mt-1">October 12, 2023</h3>
+        {lastScan && (
+          <motion.section
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="bg-surface-container-lowest/90 backdrop-blur-sm rounded-3xl p-6 shadow-[0_4px_40px_rgba(44,47,48,0.06)] border border-outline-variant/10"
+          >
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <span className="text-xs font-label uppercase tracking-widest text-on-surface-variant">
+                  Last Scan Result
+                </span>
+                <h3 className="text-2xl font-headline font-bold mt-1">{scanLabel}</h3>
+              </div>
+              <span className="bg-primary-container text-on-primary-container px-3 py-1 rounded-full text-xs font-bold font-label">
+                {lastScan.status ?? 'LATEST'}
+              </span>
             </div>
-            <span className="bg-primary-container text-on-primary-container px-3 py-1 rounded-full text-xs font-bold font-label">
-              OPTIMAL
-            </span>
-          </div>
 
-          {preferences && (
-            <div className="mb-6 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm text-on-surface">
-              <p className="font-semibold text-on-surface">
-                You prefer {preferences.activityLevel.replace(/-/g, ' ')} energy.
-              </p>
-              <p>Dietary focus: {preferences.dietary.join(', ')}.</p>
-              <button
-                onClick={onEditPreferences}
-                className="mt-3 inline-flex items-center gap-2 text-xs uppercase tracking-[0.3em] font-bold text-primary"
-              >
-                Adjust preferences <ArrowRight size={14} />
-              </button>
-            </div>
-          )}
+            {preferences && (
+              <div className="mb-6 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm text-on-surface">
+                <p className="font-semibold text-on-surface">
+                  You prefer {preferences.activityLevel.replace(/-/g, ' ')} energy.
+                </p>
+                <p>Dietary focus: {preferences.dietary.join(', ')}.</p>
+                <button
+                  onClick={onEditPreferences}
+                  className="mt-3 inline-flex items-center gap-2 text-xs uppercase tracking-[0.3em] font-bold text-primary"
+                >
+                  Adjust preferences <ArrowRight size={14} />
+                </button>
+              </div>
+            )}
 
-          <div className="grid grid-cols-3 gap-4 py-4 border-y border-outline-variant/5">
-            <div className="space-y-1">
-              <span className="text-xs text-on-surface-variant font-label">Weight</span>
-              <p className="text-xl font-headline font-bold">78.4 <span className="text-sm font-normal">kg</span></p>
+            <div className="grid grid-cols-3 gap-4 py-4 border-y border-outline-variant/5">
+              <div className="space-y-1">
+                <span className="text-xs text-on-surface-variant font-label">Weight</span>
+                <p className="text-xl font-headline font-bold">
+                  {lastScan.weight.toFixed(1)} <span className="text-sm font-normal">kg</span>
+                </p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs text-on-surface-variant font-label">Body Fat</span>
+                <p className="text-xl font-headline font-bold">
+                  {lastScan.bodyFat.toFixed(1)} <span className="text-sm font-normal">%</span>
+                </p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs text-on-surface-variant font-label">SMM</span>
+                <p className="text-xl font-headline font-bold">
+                  {lastScan.smm.toFixed(1)} <span className="text-sm font-normal">kg</span>
+                </p>
+              </div>
             </div>
-            <div className="space-y-1">
-              <span className="text-xs text-on-surface-variant font-label">Body Fat</span>
-              <p className="text-xl font-headline font-bold">14.2 <span className="text-sm font-normal">%</span></p>
-            </div>
-            <div className="space-y-1">
-              <span className="text-xs text-on-surface-variant font-label">SMM</span>
-              <p className="text-xl font-headline font-bold">39.1 <span className="text-sm font-normal">kg</span></p>
-            </div>
-          </div>
-
-          <button className="mt-6 text-primary font-bold text-sm flex items-center gap-2 hover:opacity-80 transition-opacity">
-            Full analysis <ArrowRight size={16} />
-          </button>
-        </motion.section>
+          </motion.section>
+        )}
 
         {/* Log Body Stats */}
         <section className="space-y-4">
@@ -298,7 +310,7 @@ export default function HomeScreen({
             <h3 className="text-xl font-headline font-bold text-on-surface">Analysis & AI</h3>
           </div>
           <p className="text-sm text-on-surface-variant">
-            Run the planner to see a graph of how your metrics are tracking and the latest AI recommendations.
+            Please wait — we are assembling a detailed report and crafting actionable recommendations.
           </p>
           <button
             type="button"
@@ -319,10 +331,15 @@ export default function HomeScreen({
           >
             <span className="shine-overlay" aria-hidden="true"></span>
             <span className="relative z-10 flex items-center justify-between w-full">
-              <span>{isAnalyzing ? 'Analyzing...' : 'View analysis report'}</span>
+              <span>{isAnalyzing ? 'Preparing your report…' : 'View analysis report'}</span>
               <ArrowRight size={16} />
             </span>
           </button>
+          {isAnalyzing && (
+            <p className="text-xs text-left text-on-surface-variant animate-pulse">
+              The report takes about 10 seconds — sit tight while we summarize weights, goals, and training suggestions.
+            </p>
+          )}
           {analysisError && (
             <p className="text-xs text-right text-red-400">{analysisError}</p>
           )}

@@ -1,5 +1,3 @@
-export type Tab = 'home' | 'profile';
-
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very-active';
 
 export interface PreferenceSnapshot {
@@ -18,6 +16,14 @@ export interface PhysiqueGoals {
   targetWeight: number;
   targetBodyFat: number;
   targetDate: string;
+}
+
+export interface LastScanSnapshot {
+  weight: number;
+  bodyFat: number;
+  smm: number;
+  date: string;
+  status?: string;
 }
 
 export interface TrendPoint {
