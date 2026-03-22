@@ -335,6 +335,9 @@ components:
       type: object
       required:
         - userId
+        - weight
+        - height
+        - bodyFat
         - targetWeight
         - targetBodyFat
         - targetTimelineMonths
@@ -342,6 +345,15 @@ components:
         userId:
           type: string
           format: uuid
+        weight:
+          type: number
+          description: Latest measured body weight (kg)
+        height:
+          type: number
+          description: User height (cm)
+        bodyFat:
+          type: number
+          description: Latest measured body fat (%)
         targetWeight:
           type: number
           description: Slider value for the physique goal weight (kg)
@@ -373,6 +385,8 @@ components:
                   type: number
                 targetTimelineMonths:
                   type: integer
+                customGoal:
+                  type: string
             metrics:
               type: array
               items:
@@ -415,6 +429,9 @@ components:
                     format: uri
                   tag:
                     type: string
+                  url:
+                    type: string
+                    format: uri
                   details:
                     type: array
                     items:

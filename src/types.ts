@@ -19,3 +19,39 @@ export interface PhysiqueGoals {
   targetBodyFat: number;
   targetDate: string;
 }
+
+export interface TrendPoint {
+  month: string;
+  value: number;
+}
+
+export interface AnalysisMetric {
+  title: string;
+  value: string;
+  unit: string;
+  change: string;
+  trend: TrendPoint[];
+}
+
+export interface AnalysisResource {
+  title: string;
+  tag: string;
+  image: string;
+  url: string;
+  details: string[];
+}
+
+export interface AnalysisTargetGoal {
+  targetWeight: number;
+  targetBodyFat: number;
+  targetTimelineMonths: number;
+  customGoal?: string;
+}
+
+export interface AnalysisResponseData {
+  targetGoal: AnalysisTargetGoal;
+  metrics: AnalysisMetric[];
+  insights: string[];
+  recommendations: string[];
+  resources: AnalysisResource[];
+}

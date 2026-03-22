@@ -1,21 +1,33 @@
 import { motion } from 'motion/react';
 import { ArrowRight, CloudUpload, FileEdit, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
-import type { PreferenceSnapshot } from '../types';
+import type { AnalysisMetric, PreferenceSnapshot } from '../types';
 import LogoIcon from '../components/LogoIcon';
 
 interface HomeScreenProps {
   userName: string;
   preferences: PreferenceSnapshot | null;
   onEditPreferences: () => void;
-  onViewAnalysis: () => void;
+  onRunAnalysis: (payload: {
+    weight: number;
+    height: number;
+    bodyFat: number;
+    targetWeight: number;
+    targetBodyFat: number;
+    targetTimelineMonths: number;
+    customGoal: string;
+  }) => void;
+  isAnalyzing: boolean;
+  analysisError?: string | null;
 }
 
 export default function HomeScreen({
   userName,
   preferences,
   onEditPreferences,
-  onViewAnalysis,
+  onRunAnalysis,
+  isAnalyzing,
+  analysisError,
 }: HomeScreenProps) {
   const defaultWeight = 75;
   const defaultBodyFat = 12;
@@ -115,15 +127,16 @@ export default function HomeScreen({
           <h3 className="text-xl font-headline font-bold text-on-surface">Log Body Stats</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Upload Card */}
-            <button className="flex flex-col items-center justify-center p-8 bg-surface-container-lowest/80 backdrop-blur-sm rounded-3xl border-2 border-dashed border-outline-variant/30 hover:border-primary/50 hover:bg-primary/5 transition-all group">
-              <div className="w-14 h-14 bg-primary-container text-primary rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <div className="flex flex-col items-center justify-center p-8 bg-surface-container-lowest/80 backdrop-blur-sm rounded-3xl border-2 border-dashed border-outline-variant/30">
+              <div className="w-14 h-14 bg-primary-container text-primary rounded-full flex items-center justify-center mb-4">
                 <CloudUpload size={24} />
               </div>
               <span className="font-headline font-bold text-lg">Upload InBody Reports</span>
               <p className="text-xs text-on-surface-variant mt-2 text-center max-w-[200px]">
                 JPG, PNG or PDF files accepted. Select multiple files to upload at once.
               </p>
-            </button>
+              <p className="mt-3 text-[11px] uppercase tracking-[0.3em] text-on-surface-variant">Coming soon</p>
+            </div>
 
             {/* Manual Entry Card */}
             <div className="flex flex-col p-6 bg-surface-container-lowest/80 backdrop-blur-sm rounded-3xl border border-outline-variant/10 shadow-sm relative overflow-hidden">
@@ -289,15 +302,30 @@ export default function HomeScreen({
           </p>
           <button
             type="button"
-            className="relative overflow-hidden flex items-center justify-between rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-5 py-4 w-full text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90"
-            onClick={onViewAnalysis}
+            disabled={isAnalyzing}
+            aria-busy={isAnalyzing}
+            className="relative overflow-hidden flex items-center justify-between rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-5 py-4 w-full text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
+            onClick={() =>
+              onRunAnalysis({
+                weight: manualWeight,
+                height: manualHeight,
+                bodyFat: manualFat,
+                targetWeight: weight,
+                targetBodyFat: bodyFat,
+                targetTimelineMonths: durationMonths[targetDuration],
+                customGoal,
+              })
+            }
           >
             <span className="shine-overlay" aria-hidden="true"></span>
             <span className="relative z-10 flex items-center justify-between w-full">
-              <span>View Analysis Report</span>
+              <span>{isAnalyzing ? 'Analyzing...' : 'View analysis report'}</span>
               <ArrowRight size={16} />
             </span>
           </button>
+          {analysisError && (
+            <p className="text-xs text-right text-red-400">{analysisError}</p>
+          )}
         </motion.section>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Tab, PreferenceSnapshot } from './types';
+import { AnalysisResponseData, Tab, PreferenceSnapshot } from './types';
 import TopAppBar from './components/TopAppBar';
 import BottomNavBar from './components/BottomNavBar';
 import WelcomeScreen from './screens/WelcomeScreen';
@@ -48,6 +48,9 @@ export default function App() {
   const [createUserError, setCreateUserError] = useState<string | null>(null);
   const [isSavingPreferences, setIsSavingPreferences] = useState(false);
   const [preferencesSaveError, setPreferencesSaveError] = useState<string | null>(null);
+  const [analysisData, setAnalysisData] = useState<AnalysisResponseData | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const handleStart = (name: string) => {
     const trimmedName = name.trim();
@@ -175,7 +178,60 @@ export default function App() {
   };
 
   const enterPreferences = () => setStage('preferences');
-  const openAnalysis = () => setStage('analysis');
+  const handleRunAnalysis = (payload: {
+    weight: number;
+    height: number;
+    bodyFat: number;
+    targetWeight: number;
+    targetBodyFat: number;
+    targetTimelineMonths: number;
+    customGoal: string;
+  }) => {
+    if (!userId) {
+      setAnalysisError('Please finish the welcome step first.');
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setAnalysisError(null);
+
+    fetch('http://localhost:8083/gb/analyse', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        userId,
+        ...payload,
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          let errorPayload;
+          try {
+            errorPayload = await res.json();
+          } catch {
+            errorPayload = null;
+          }
+
+          const message = errorPayload?.message ?? `Server responded with ${res.status}.`;
+          throw new Error(message);
+        }
+
+        return res.json();
+      })
+      .then((body) => {
+        setAnalysisData(body.data);
+        setStage('analysis');
+      })
+      .catch((err) => {
+        console.error(err);
+        setAnalysisError(err instanceof Error ? err.message : 'Analysis failed.');
+      })
+      .finally(() => {
+        setIsAnalyzing(false);
+      });
+  };
 
   return (
     <div className="min-h-screen pb-20">
@@ -211,7 +267,9 @@ export default function App() {
                 userName={userName}
                 preferences={preferences}
                 onEditPreferences={enterPreferences}
-                onViewAnalysis={openAnalysis}
+                onRunAnalysis={handleRunAnalysis}
+                isAnalyzing={isAnalyzing}
+                analysisError={analysisError}
               />
             </motion.div>
           )}
@@ -239,7 +297,12 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <PerformanceDashboard onReturn={goToUpload} />
+              <PerformanceDashboard
+                onReturn={goToUpload}
+                data={analysisData}
+                isLoading={isAnalyzing}
+                error={analysisError}
+              />
             </motion.div>
           )}
         </AnimatePresence>
