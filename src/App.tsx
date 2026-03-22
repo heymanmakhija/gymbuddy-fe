@@ -71,7 +71,7 @@ export default function App() {
 
   const handleStart = (name: string) => {
     const trimmedName = name.trim();
-    const payloadName = trimmedName.length ? trimmedName : 'Alex';
+    const payloadName = trimmedName;
 
     setIsCreatingUser(true);
     setCreateUserError(null);

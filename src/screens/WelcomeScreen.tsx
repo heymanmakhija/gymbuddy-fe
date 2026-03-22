@@ -18,7 +18,7 @@ export default function WelcomeScreen({
   isCreatingUser,
   error,
 }: WelcomeScreenProps) {
-  const [name, setName] = useState('Alex');
+  const [name, setName] = useState('');
 
   const handleSubmit = () => {
     onStart(name);
