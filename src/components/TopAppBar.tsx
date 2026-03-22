@@ -18,11 +18,10 @@ export default function TopAppBar({ theme, onToggleTheme }: TopAppBarProps) {
           <button
             type="button"
             onClick={onToggleTheme}
-            className="flex items-center gap-2 rounded-full border border-outline-variant/30 bg-surface-container-lowest/80 px-4 py-2 text-xs font-bold uppercase tracking-[0.25em] text-on-surface transition hover:border-primary/50 hover:text-primary"
+            className="flex items-center justify-center rounded-full border border-outline-variant/30 bg-surface-container-lowest/80 p-2 text-on-surface transition hover:border-primary/50 hover:text-primary"
             aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
           >
             {theme === 'light' ? <Moon size={16} /> : <SunMedium size={16} />}
-            <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
           </button>
           <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-primary-container shadow-sm">
             <img 
