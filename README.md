@@ -16,3 +16,11 @@ This project ships a single-page Vite app with a guided onboarding flow and a da
 2. Start the dev server: `npm run dev`
 
 Vite runs on port 3000 by default and hot reload is enabled while the process is running.
+
+## Environment variables
+
+| Variable | Purpose | Default (when unset) |
+| --- | --- | --- |
+| `VITE_RENDER_BACKEND_URL` | Full URL for the Render-hosted backend that the UI calls for user creation, preferences, and analysis endpoints. | `http://localhost:8083` |
+
+Use `.env.local` (ignored by git) or `.env.development` to override `VITE_RENDER_BACKEND_URL` for local testing. On Vercel, define the same variable from the project **Settings → Environment Variables**, providing the Render service URL that matches each scope (Preview, Production). The app trims trailing slashes and falls back to the hard-coded localhost address when the variable is missing, so pushes that do not set the variable yet will still run locally but should not be promoted to production without the correct Render URL configured.

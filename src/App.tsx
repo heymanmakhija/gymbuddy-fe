@@ -7,6 +7,20 @@ import PreferencesScreen from './screens/PreferencesScreen';
 import PerformanceDashboard from './screens/PerformanceDashboard';
 import { motion, AnimatePresence } from 'motion/react';
 
+const DEFAULT_RENDER_BACKEND_URL = 'http://localhost:8083';
+const renderBackendUrl = (() => {
+  const raw = import.meta.env.VITE_RENDER_BACKEND_URL?.trim();
+  if (raw) {
+    return raw.replace(/\/+$/, '');
+  }
+  return DEFAULT_RENDER_BACKEND_URL;
+})();
+
+const buildRenderBackendUrl = (path: string) => {
+  const normalizedPath = path.replace(/^\/+/, '');
+  return `${renderBackendUrl}/${normalizedPath}`;
+};
+
 type Theme = 'light' | 'dark';
 
 interface CreateUserResponse {
@@ -62,7 +76,7 @@ export default function App() {
     setIsCreatingUser(true);
     setCreateUserError(null);
 
-    fetch('http://localhost:8083/gb/users', {
+    fetch(buildRenderBackendUrl('/gb/users'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -146,7 +160,7 @@ export default function App() {
     setIsSavingPreferences(true);
     setPreferencesSaveError(null);
 
-    fetch('http://localhost:8083/gb/preferences/activity', {
+    fetch(buildRenderBackendUrl('/gb/preferences/activity'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -208,7 +222,7 @@ export default function App() {
     setIsAnalyzing(true);
     setAnalysisError(null);
 
-    fetch('http://localhost:8083/gb/analyse', {
+    fetch(buildRenderBackendUrl('/gb/analyse'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
