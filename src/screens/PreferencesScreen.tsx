@@ -65,11 +65,11 @@ export default function PreferencesScreen({ initialPreferences, onSave }: Prefer
                   className={`flex flex-col rounded-2xl p-4 text-left transition ${
                     isActive
                       ? 'bg-primary text-on-primary shadow-[0_10px_40px_rgba(59,130,246,0.35)]'
-                      : 'bg-white/90 text-on-surface shadow-sm hover:shadow-[0_8px_20px_rgba(15,23,42,0.08)]'
+                      : 'bg-surface-container-lowest/90 text-on-surface shadow-sm hover:shadow-[0_8px_20px_rgba(15,23,42,0.08)]'
                   }`}
                 >
                   <span className="font-headline font-bold text-base">{option.label}</span>
-                  <p className="text-xs text-on-surface-variant mt-1">{option.description}</p>
+                  <p className={`text-xs mt-1 ${isActive ? 'text-on-primary/75' : 'text-on-surface-variant'}`}>{option.description}</p>
                 </button>
               );
             })}
@@ -111,7 +111,7 @@ export default function PreferencesScreen({ initialPreferences, onSave }: Prefer
             className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-6 py-3 text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90"
           >
             <span className="shine-overlay" aria-hidden="true"></span>
-            <span className="relative z-10">Save & continue</span>
+            <span className="relative z-10">Save & Continue</span>
           </button>
         </div>
       </div>

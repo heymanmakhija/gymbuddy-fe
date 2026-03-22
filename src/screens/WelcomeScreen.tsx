@@ -1,12 +1,14 @@
 import { motion } from 'motion/react';
-import { ArrowRight, ShieldCheck, Sparkles, User as UserIcon } from 'lucide-react';
+import { ArrowRight, Moon, ShieldCheck, Sparkles, SunMedium, User as UserIcon } from 'lucide-react';
 import LogoIcon from '../components/LogoIcon';
 
 interface WelcomeScreenProps {
   onStart: (name: string) => void;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
 }
 
-export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
+export default function WelcomeScreen({ onStart, theme, onToggleTheme }: WelcomeScreenProps) {
   return (
     <div className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden">
       {/* Background with overlay */}
@@ -17,8 +19,8 @@ export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
           alt="Gym Background"
           referrerPolicy="no-referrer"
         />
-        <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px]"></div>
-        <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-white/10 to-white/40"></div>
+        <div className="absolute inset-0 bg-background/70 backdrop-blur-[2px]"></div>
+        <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/20 to-background/60"></div>
       </div>
 
       <motion.main 
@@ -26,8 +28,19 @@ export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
         animate={{ opacity: 1, y: 0 }}
         className="relative z-10 w-full max-w-xl px-8 py-12 flex flex-col items-center"
       >
+        <div className="mb-6 w-full flex justify-end">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="flex items-center gap-2 rounded-full border border-outline-variant/30 bg-surface-container-lowest/75 px-4 py-2 text-xs font-bold uppercase tracking-[0.25em] text-on-surface backdrop-blur-md transition hover:border-primary/50 hover:text-primary"
+          >
+            {theme === 'light' ? <Moon size={16} /> : <SunMedium size={16} />}
+            <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+          </button>
+        </div>
+
         {/* Logo */}
-        <header className="mb-12 bg-white/80 backdrop-blur-xl px-6 py-3 rounded-full border border-white/60 shadow-xl">
+        <header className="mb-12 glass-panel px-6 py-3 rounded-full border border-outline-variant/20 shadow-xl">
           <div className="flex items-center justify-center gap-3">
             <LogoIcon />
             <span className="font-headline font-bold tracking-tighter text-2xl text-on-surface">GYMBUDDY</span>
@@ -51,7 +64,7 @@ export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
                 <UserIcon size={20} />
               </div>
               <input 
-                className="w-full bg-white/90 text-on-surface placeholder:text-on-surface-variant/70 border-2 border-transparent rounded-2xl py-4 pl-14 pr-6 focus:border-primary/40 focus:bg-white focus:ring-0 transition-all text-lg font-medium outline-none shadow-sm"
+                className="w-full bg-surface-container-lowest/90 text-on-surface placeholder:text-on-surface-variant/70 border-2 border-transparent rounded-2xl py-4 pl-14 pr-6 focus:border-primary/40 focus:bg-surface-container-lowest focus:ring-0 transition-all text-lg font-medium outline-none shadow-sm"
                 placeholder="Enter your name"
                 type="text"
                 defaultValue="Alex"
@@ -73,11 +86,11 @@ export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
 
         {/* Footer badges */}
         <footer className="mt-12 w-full flex items-center justify-center space-x-4">
-          <div className="flex items-center space-x-2 text-on-surface text-xs font-bold bg-white/50 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/30 shadow-sm">
+          <div className="flex items-center space-x-2 text-on-surface text-xs font-bold bg-surface-container-lowest/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-outline-variant/20 shadow-sm">
             <ShieldCheck size={14} />
             <span>Privacy First</span>
           </div>
-          <div className="flex items-center space-x-2 text-on-surface text-xs font-bold bg-white/50 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/30 shadow-sm">
+          <div className="flex items-center space-x-2 text-on-surface text-xs font-bold bg-surface-container-lowest/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-outline-variant/20 shadow-sm">
             <Sparkles size={14} />
             <span>AI Coaching</span>
           </div>

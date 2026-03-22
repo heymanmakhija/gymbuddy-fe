@@ -97,8 +97,14 @@ const MetricCard = ({
           <XAxis dataKey="month" hide />
           <YAxis hide domain={['dataMin - 1', 'dataMax + 1']} />
           <Tooltip
-            contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
-            labelStyle={{ fontWeight: 'bold' }}
+            contentStyle={{
+              borderRadius: '12px',
+              border: '1px solid rgba(117,119,120,0.18)',
+              boxShadow: '0 10px 15px -3px rgba(0,0,0,0.18)',
+              backgroundColor: 'var(--color-surface-container-lowest)',
+              color: 'var(--color-on-surface)',
+            }}
+            labelStyle={{ fontWeight: 'bold', color: 'var(--color-on-surface)' }}
           />
         </LineChart>
       </ResponsiveContainer>
@@ -129,7 +135,7 @@ const ResourceCard = ({ title, image, tag, tagColor, details }: ResourceCardProp
       <img className="w-full h-full object-cover" src={image} alt={title} referrerPolicy="no-referrer" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
       <span
-        className={`absolute top-4 left-4 text-white font-label text-[10px] font-bold px-3 py-1 rounded-full uppercase ${tagColor}`}
+        className={`absolute top-4 left-4 text-on-primary font-label text-[10px] font-bold px-3 py-1 rounded-full uppercase ${tagColor}`}
       >
         {tag}
       </span>
@@ -146,7 +152,7 @@ const ResourceCard = ({ title, image, tag, tagColor, details }: ResourceCardProp
           ))}
         </div>
       </div>
-      <button className="relative overflow-hidden w-full py-3 bg-primary text-white font-headline font-bold rounded-full hover:bg-primary/90 transition-colors flex items-center justify-center gap-2">
+      <button className="relative overflow-hidden w-full py-3 bg-primary text-on-primary font-headline font-bold rounded-full hover:bg-primary/90 transition-colors flex items-center justify-center gap-2">
         <span className="shine-overlay" aria-hidden="true"></span>
         <span className="relative z-10 flex items-center gap-2">
           <PlayCircle className="w-5 h-5" />
@@ -204,7 +210,7 @@ export default function PerformanceDashboard({ onReturn }: PerformanceDashboardP
             <h2 className="font-headline text-2xl font-bold">AI Trainer Recommendations</h2>
           </div>
           <div className="bg-primary-container/20 border-l-4 border-primary p-8 rounded-xl">
-            <p className="font-body text-lg text-on-primary-container leading-relaxed">
+            <p className="font-body text-lg text-on-surface leading-relaxed">
               Based on your current progress, the program is shifting toward a lean-gain phase. Expect steady muscle definition improvements while stabilizing your body fat percentage.
             </p>
           </div>
@@ -243,7 +249,7 @@ export default function PerformanceDashboard({ onReturn }: PerformanceDashboardP
             onClick={onReturn}
           >
             <span className="shine-overlay" aria-hidden="true"></span>
-            <span className="relative z-10">Close report</span>
+            <span className="relative z-10">Close Report</span>
           </button>
         </div>
       </div>

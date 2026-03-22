@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Tab, PreferenceSnapshot } from './types';
 import TopAppBar from './components/TopAppBar';
 import BottomNavBar from './components/BottomNavBar';
@@ -9,6 +9,8 @@ import PerformanceDashboard from './screens/PerformanceDashboard';
 import ProfileScreen from './screens/ProfileScreen';
 import { motion, AnimatePresence } from 'motion/react';
 
+type Theme = 'light' | 'dark';
+
 export default function App() {
   const [isStarted, setIsStarted] = useState(false);
   const [userName, setUserName] = useState('');
@@ -17,6 +19,21 @@ export default function App() {
   const [preferences, setPreferences] = useState<PreferenceSnapshot | null>(null);
   const [userAge] = useState(28);
   const [userHeight] = useState(178);
+  const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof window === 'undefined') {
+      return 'light';
+    }
+
+    const storedTheme = window.localStorage.getItem('gymbuddy-theme');
+    return storedTheme === 'dark' ? 'dark' : 'light';
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem('gymbuddy-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((current) => (current === 'light' ? 'dark' : 'light'));
 
   const handleStart = (name: string) => {
     setUserName(name || 'Alex');
@@ -25,7 +42,7 @@ export default function App() {
   };
 
   if (!isStarted) {
-    return <WelcomeScreen onStart={handleStart} />;
+    return <WelcomeScreen onStart={handleStart} theme={theme} onToggleTheme={toggleTheme} />;
   }
 
   const handlePreferencesSave = (snapshot: PreferenceSnapshot) => {
@@ -43,7 +60,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen pb-20">
-      <TopAppBar />
+      <TopAppBar theme={theme} onToggleTheme={toggleTheme} />
       
       <main className="pt-24">
         <AnimatePresence mode="wait">

@@ -294,7 +294,7 @@ export default function HomeScreen({
           >
             <span className="shine-overlay" aria-hidden="true"></span>
             <span className="relative z-10 flex items-center justify-between w-full">
-              <span>View analysis report</span>
+              <span>View Analysis Report</span>
               <ArrowRight size={16} />
             </span>
           </button>

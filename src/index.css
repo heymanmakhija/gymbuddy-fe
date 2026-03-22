@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800;900&family=Lexend:wght@100;200;300;400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -5,44 +6,119 @@
   --font-body: "Lexend", sans-serif;
   --font-label: "Lexend", sans-serif;
 
-  --color-primary: #0e666a;
-  --color-on-primary: #c8fcff;
-  --color-primary-container: #a0e9ed;
-  --color-on-primary-container: #00575b;
+  --color-primary: var(--theme-primary);
+  --color-on-primary: var(--theme-on-primary);
+  --color-primary-container: var(--theme-primary-container);
+  --color-on-primary-container: var(--theme-on-primary-container);
 
-  --color-secondary: #006571;
-  --color-on-secondary: #d7f9ff;
-  --color-secondary-container: #58e7fb;
-  --color-on-secondary-container: #00515b;
+  --color-secondary: var(--theme-secondary);
+  --color-on-secondary: var(--theme-on-secondary);
+  --color-secondary-container: var(--theme-secondary-container);
+  --color-on-secondary-container: var(--theme-on-secondary-container);
 
-  --color-surface: #f5f6f7;
-  --color-on-surface: #2c2f30;
-  --color-on-surface-variant: #595c5d;
+  --color-surface: var(--theme-surface);
+  --color-on-surface: var(--theme-on-surface);
+  --color-on-surface-variant: var(--theme-on-surface-variant);
   
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #eff1f2;
-  --color-surface-container: #e6e8ea;
-  --color-surface-container-high: #e0e3e4;
-  --color-surface-container-highest: #dadddf;
+  --color-surface-container-lowest: var(--theme-surface-container-lowest);
+  --color-surface-container-low: var(--theme-surface-container-low);
+  --color-surface-container: var(--theme-surface-container);
+  --color-surface-container-high: var(--theme-surface-container-high);
+  --color-surface-container-highest: var(--theme-surface-container-highest);
 
-  --color-outline: #757778;
-  --color-outline-variant: #abadae;
+  --color-outline: var(--theme-outline);
+  --color-outline-variant: var(--theme-outline-variant);
 }
 
 @layer base {
-  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=Lexend:wght@300;400;500;600;700&display=swap');
+  :root {
+    --theme-primary: #0e666a;
+    --theme-on-primary: #c8fcff;
+    --theme-primary-container: #a0e9ed;
+    --theme-on-primary-container: #00575b;
+    --theme-secondary: #006571;
+    --theme-on-secondary: #d7f9ff;
+    --theme-secondary-container: #58e7fb;
+    --theme-on-secondary-container: #00515b;
+    --theme-surface: #f5f6f7;
+    --theme-on-surface: #2c2f30;
+    --theme-on-surface-variant: #595c5d;
+    --theme-surface-container-lowest: #ffffff;
+    --theme-surface-container-low: #eff1f2;
+    --theme-surface-container: #e6e8ea;
+    --theme-surface-container-high: #e0e3e4;
+    --theme-surface-container-highest: #dadddf;
+    --theme-outline: #757778;
+    --theme-outline-variant: #abadae;
+    --theme-background-overlay: linear-gradient(to bottom, rgba(245, 246, 247, 0.88), rgba(245, 246, 247, 0.92));
+    --theme-glass: rgba(255, 255, 255, 0.78);
+    --theme-glass-border: rgba(255, 255, 255, 0.6);
+    --theme-shine: linear-gradient(120deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.7));
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    --theme-primary: #c3f5ff;
+    --theme-on-primary: #0a1719;
+    --theme-primary-container: #00e5ff;
+    --theme-on-primary-container: #02191d;
+    --theme-secondary: #98d0da;
+    --theme-on-secondary: #082128;
+    --theme-secondary-container: #11505a;
+    --theme-on-secondary-container: #dff8fb;
+    --theme-surface: #131313;
+    --theme-on-surface: #e5e2e1;
+    --theme-on-surface-variant: #bac9cc;
+    --theme-surface-container-lowest: #0e0e0e;
+    --theme-surface-container-low: #1c1b1b;
+    --theme-surface-container: #232323;
+    --theme-surface-container-high: #2a2a2a;
+    --theme-surface-container-highest: #353534;
+    --theme-outline: #6c7b7e;
+    --theme-outline-variant: #3b494c;
+    --theme-background-overlay: linear-gradient(to bottom, rgba(19, 19, 19, 0.84), rgba(19, 19, 19, 0.94));
+    --theme-glass: rgba(53, 53, 52, 0.4);
+    --theme-glass-border: rgba(59, 73, 76, 0.25);
+    --theme-shine: linear-gradient(120deg, rgba(195, 245, 255, 0.3), rgba(0, 229, 255, 0.08), rgba(195, 245, 255, 0.2));
+    color-scheme: dark;
+  }
 
   body {
     @apply font-body bg-surface text-on-surface min-h-screen;
-    background-image: linear-gradient(to bottom, rgba(245, 246, 247, 0.88), rgba(245, 246, 247, 0.92)), url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop');
+    background-image: var(--theme-background-overlay), url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop');
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  button,
+  input,
+  textarea {
+    @apply outline-none;
   }
 }
 
 .kinetic-frost {
-  @apply bg-white/85 backdrop-blur-xl border border-white/60;
+  background: var(--theme-glass);
+  border: 1px solid var(--theme-glass-border);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.glass-panel {
+  background: var(--theme-glass);
+  border: 1px solid var(--theme-glass-border);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.kinetic-gradient {
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-container) 100%);
+}
+
+.text-glow {
+  text-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -56,12 +132,28 @@
 .shine-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(120deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.7));
+  background: var(--theme-shine);
   opacity: 0.45;
   pointer-events: none;
   filter: blur(10px);
   mix-blend-mode: screen;
   animation: shine 2.4s linear infinite;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background: var(--color-primary-container);
+  cursor: pointer;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-primary-container) 50%, transparent);
 }
 
 @keyframes shine {

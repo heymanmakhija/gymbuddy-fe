@@ -19,7 +19,7 @@ export default function BottomNavBar({ activeTab, onTabChange }: BottomNavBarPro
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 w-full z-50 bg-white/90 backdrop-blur-xl shadow-[0_-4px_40px_rgba(44,47,48,0.06)] border-t border-outline-variant/15">
+    <nav className="fixed bottom-0 left-0 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_-4px_40px_rgba(44,47,48,0.06)] border-t border-outline-variant/15">
       <div className="flex justify-around items-center px-4 pb-8 pt-3 max-w-lg mx-auto">
         {tabs.map((tab) => {
           const Icon = tab.icon;
