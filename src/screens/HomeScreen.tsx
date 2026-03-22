@@ -31,9 +31,10 @@ export default function HomeScreen({
   const targetLabel = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }).format(
     targetDate
   );
-  const [manualWeight, setManualWeight] = useState(78.4);
-  const [manualHeight, setManualHeight] = useState(178);
-  const [manualFat, setManualFat] = useState(14.2);
+  const manualDefaults = { weight: 78.4, height: 178, fat: 14.2 };
+  const [manualWeight, setManualWeight] = useState(manualDefaults.weight);
+  const [manualHeight, setManualHeight] = useState(manualDefaults.height);
+  const [manualFat, setManualFat] = useState(manualDefaults.fat);
 
   return (
     <div className="max-w-4xl mx-auto px-6 pb-32">
@@ -141,6 +142,17 @@ export default function HomeScreen({
                 <StyledInput label="Height" unit="cm" value={manualHeight} onChange={setManualHeight} min={140} max={210} />
                 <StyledInput label="Body Fat" unit="%" value={manualFat} onChange={setManualFat} min={2} max={40} />
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setManualWeight(manualDefaults.weight);
+                  setManualHeight(manualDefaults.height);
+                  setManualFat(manualDefaults.fat);
+                }}
+                className="relative z-10 mt-4 w-full px-4 py-2 rounded-2xl border border-outline-variant/50 text-xs font-semibold uppercase tracking-[0.3em] text-on-surface-variant hover:border-primary hover:text-primary transition"
+              >
+                Reset
+              </button>
             </div>
           </div>
         </section>
@@ -224,7 +236,7 @@ export default function HomeScreen({
           <div className="pt-4 flex gap-4">
             <div className="flex justify-end">
               <button
-                className="bg-surface-container-highest text-on-surface font-headline font-bold py-3 px-6 rounded-2xl active:scale-95 transition-transform flex items-center gap-2"
+                className="relative z-10 w-full max-w-[220px] px-4 py-2 rounded-2xl border border-outline-variant/50 text-xs font-semibold uppercase tracking-[0.3em] text-on-surface-variant hover:border-primary hover:text-primary transition flex items-center gap-2 justify-center"
                 type="button"
                 onClick={() => {
                   setWeight(defaultWeight);

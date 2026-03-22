@@ -108,9 +108,10 @@ export default function PreferencesScreen({ initialPreferences, onSave }: Prefer
           <button
             type="button"
             onClick={handleSubmit}
-            className="rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-6 py-3 text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90"
+            className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-6 py-3 text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90"
           >
-            Save & continue
+            <span className="shine-overlay" aria-hidden="true"></span>
+            <span className="relative z-10">Save & continue</span>
           </button>
         </div>
       </div>

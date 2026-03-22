@@ -60,10 +60,13 @@ export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
 
             <button 
               onClick={() => onStart('Alex')}
-              className="w-full py-4 px-8 rounded-2xl bg-primary text-on-primary font-headline font-semibold text-lg tracking-wide shadow-xl shadow-primary/40 hover:bg-primary/95 active:scale-[0.98] transition-all flex items-center justify-center space-x-3"
+              className="relative overflow-hidden w-full py-4 px-8 rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary font-headline font-semibold text-lg tracking-wide shadow-xl shadow-primary/40 hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center space-x-3"
             >
-              <span>Get Started</span>
-              <ArrowRight size={20} />
+              <span className="shine-overlay" aria-hidden="true"></span>
+              <span className="relative z-10 flex items-center gap-3">
+                <span>Get Started</span>
+                <ArrowRight size={20} />
+              </span>
             </button>
           </div>
         </div>
