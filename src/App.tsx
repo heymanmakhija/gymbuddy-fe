@@ -5,8 +5,7 @@ import BottomNavBar from './components/BottomNavBar';
 import WelcomeScreen from './screens/WelcomeScreen';
 import HomeScreen from './screens/HomeScreen';
 import PreferencesScreen from './screens/PreferencesScreen';
-import WelcomeBackScreen from './screens/WelcomeBackScreen';
-import AnalysisScreen from './screens/AnalysisScreen';
+import PerformanceDashboard from './screens/PerformanceDashboard';
 import ProfileScreen from './screens/ProfileScreen';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -14,7 +13,7 @@ export default function App() {
   const [isStarted, setIsStarted] = useState(false);
   const [userName, setUserName] = useState('');
   const [activeTab, setActiveTab] = useState<Tab>('home');
-  const [stage, setStage] = useState<'preferences' | 'welcomeBack' | 'upload' | 'analysis'>('preferences');
+  const [stage, setStage] = useState<'preferences' | 'upload' | 'analysis'>('preferences');
   const [preferences, setPreferences] = useState<PreferenceSnapshot | null>(null);
   const [userAge] = useState(28);
   const [userHeight] = useState(178);
@@ -31,7 +30,7 @@ export default function App() {
 
   const handlePreferencesSave = (snapshot: PreferenceSnapshot) => {
     setPreferences(snapshot);
-    setStage('welcomeBack');
+    setStage('upload');
   };
 
   const goToUpload = () => {
@@ -59,17 +58,6 @@ export default function App() {
                 initialPreferences={preferences ?? undefined}
                 onSave={handlePreferencesSave}
               />
-            </motion.div>
-          )}
-
-          {stage === 'welcomeBack' && (
-            <motion.div
-              key="welcome-back"
-              initial={{ opacity: 0, y: 10, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            >
-              <WelcomeBackScreen onContinue={goToUpload} />
             </motion.div>
           )}
 
@@ -113,7 +101,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <AnalysisScreen onReturn={goToUpload} />
+              <PerformanceDashboard onReturn={goToUpload} />
             </motion.div>
           )}
         </AnimatePresence>
