@@ -45,7 +45,7 @@ export default function HomeScreen({
   const targetLabel = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }).format(
     targetDate
   );
-  const manualDefaults = { weight: 78.4, height: 178, fat: 14.2 };
+  const manualDefaults = { weight: 78, height: 160, fat: 20.5 };
   const [manualWeight, setManualWeight] = useState(manualDefaults.weight);
   const [manualHeight, setManualHeight] = useState(manualDefaults.height);
   const [manualFat, setManualFat] = useState(manualDefaults.fat);
