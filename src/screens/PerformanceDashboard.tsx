@@ -132,8 +132,8 @@ const MetricCard = ({
     </div>
 
     <div className="h-24 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={trend}>
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={trend}>
           <Line type="monotone" dataKey="value" stroke={color} strokeWidth={3} dot={false} animationDuration={1500} />
           <XAxis dataKey="month" hide />
           <YAxis hide domain={['dataMin - 1', 'dataMax + 1']} />
@@ -294,7 +294,7 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error 
 
         <section className="space-y-4">
           <h2 className="font-headline text-2xl font-bold">Recommendations</h2>
-          <div className="rounded-3xl border border-outline-variant/10 bg-surface-container-low/80 p-6 space-y-3 text-sm text-on-surface-variant">
+          <div className="rounded-3xl border border-outline-variant/10 bg-[#def3ea] p-6 space-y-3 text-sm text-on-surface-variant">
             {recommendations.map((item, idx) => (
               <p key={`rec-${idx}`}>{item}</p>
             ))}

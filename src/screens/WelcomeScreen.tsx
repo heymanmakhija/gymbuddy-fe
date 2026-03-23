@@ -66,10 +66,10 @@ export default function WelcomeScreen({
         <div className="w-full kinetic-frost rounded-3xl p-8 shadow-2xl space-y-10">
           <section className="text-center space-y-4">
             <h1 className="font-headline text-4xl font-bold tracking-tight text-on-surface leading-tight">
-              Experience <br /> <span className="text-primary">Elite Performance</span>
+              Plan your workouts & meals<br /> <span className="text-primary">for faster results</span>
             </h1>
             <p className="text-on-surface font-body leading-relaxed max-w-xs mx-auto opacity-80">
-              Your boutique AI-powered journey to a professional physique starts here.
+              Tell us your goals and we’ll help you follow a simple plan to stay on track.
             </p>
           </section>
 

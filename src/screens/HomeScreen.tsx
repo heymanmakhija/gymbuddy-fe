@@ -77,7 +77,7 @@ export default function HomeScreen({
             </h2>
           </div>
           <p className="text-on-surface-variant font-medium">
-            Ready to crush your physique goals today?
+            Plan your workouts and meals to reach your goals faster.
           </p>
         </motion.div>
       </header>
