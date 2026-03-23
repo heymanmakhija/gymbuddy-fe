@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC } from 'react';
 import {
   LineChart,
   Line,
@@ -10,6 +11,7 @@ import {
 } from 'recharts';
 import { Sparkles } from 'lucide-react';
 import type { AnalysisMetric, AnalysisResponseData, AnalysisResource } from '../types';
+import { jsPDF } from 'jspdf';
 
 const DEFAULT_METRICS: AnalysisMetric[] = [
   {
@@ -106,14 +108,14 @@ interface MetricCardProps {
   color?: string;
 }
 
-const MetricCard = ({
+const MetricCard: FC<MetricCardProps & { trend: { month: string; value: number }[] }> = ({
   title,
   value,
   unit,
   change,
   trend,
   color = '#0e666a',
-}: MetricCardProps & { trend: { month: string; value: number }[] }) => (
+}) => (
   <motion.div
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
@@ -167,7 +169,7 @@ interface ResourceCardProps {
   details: string[];
 }
 
-const ResourceCard = ({ title, image, tag, url, details }: ResourceCardProps) => (
+const ResourceCard: FC<ResourceCardProps> = ({ title, image, tag, url, details }) => (
   <motion.a
     whileHover={{ y: -5 }}
     href={url}
@@ -207,6 +209,7 @@ interface PerformanceDashboardProps {
 
 export default function PerformanceDashboard({ onReturn, data, isLoading, error }: PerformanceDashboardProps) {
   const headerRef = useRef<HTMLDivElement | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
     headerRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
@@ -217,6 +220,108 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error 
   const recommendations = data?.recommendations ?? DEFAULT_RECOMMENDATIONS;
   const resources = data?.resources ?? DEFAULT_RESOURCES;
   const targetGoal = data?.targetGoal;
+
+  const handleDownloadReport = () => {
+    setIsDownloading(true);
+    try {
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 40;
+      let cursorY = margin;
+
+      const ensureSpace = (required: number) => {
+        if (cursorY + required > pageHeight - margin) {
+          pdf.addPage();
+          cursorY = margin;
+        }
+      };
+
+      const sanitize = (text: string) => text.replace(/\s+/g, ' ').trim();
+      const BASE_FONT_SIZE = 11;
+      const writeParagraph = (
+        text: string,
+        options: {
+          size?: number;
+          style?: 'normal' | 'bold';
+          align?: 'left' | 'center';
+          spacingAfter?: number;
+          lineHeight?: number;
+        } = {},
+      ) => {
+        const fontSize = options.size ?? BASE_FONT_SIZE;
+        const lineHeight = options.lineHeight ?? fontSize * 1.15;
+        const lines = pdf.splitTextToSize(sanitize(text), pageWidth - margin * 2);
+        pdf.setFont('helvetica', options.style ?? 'normal');
+        pdf.setFontSize(fontSize);
+        lines.forEach((line) => {
+          ensureSpace(lineHeight);
+          const x = options.align === 'center' ? pageWidth / 2 : margin;
+          pdf.text(line, x, cursorY, { align: options.align ?? 'left' });
+          cursorY += lineHeight;
+        });
+        cursorY += options.spacingAfter ?? 6;
+      };
+
+      const writeSectionTitle = (title: string) =>
+        writeParagraph(title, { size: 14, style: 'bold', align: 'left', spacingAfter: 6, lineHeight: 16 });
+
+      writeParagraph('Performance Report', { size: 18, style: 'bold', align: 'center', spacingAfter: 8, lineHeight: 20 });
+      writeParagraph(`Generated ${new Date().toLocaleString()}`, { size: 10, align: 'center', spacingAfter: 16, lineHeight: 12 });
+
+      if (targetGoal) {
+        writeSectionTitle('Target Physique');
+        writeParagraph(
+          `${targetGoal.targetWeight} kg · ${targetGoal.targetBodyFat}% BF over ${targetGoal.targetTimelineMonths} months`,
+          { spacingAfter: 6 },
+        );
+        if (targetGoal.customGoal) {
+          writeParagraph(`Notes: ${targetGoal.customGoal}`, { spacingAfter: 8 });
+        }
+      }
+
+      if (metrics.length) {
+        writeSectionTitle('Metrics');
+        metrics.forEach((metric) => {
+          const valueLabel = `${metric.value}${metric.unit ? ` ${metric.unit}` : ''}`;
+          writeParagraph(`${metric.title}: ${valueLabel} (${metric.change})`, { spacingAfter: 2 });
+          const trendText = metric.trend.map((point) => `${point.month}: ${point.value}`).join(', ');
+          writeParagraph(`Trend: ${trendText}`, { spacingAfter: 6 });
+        });
+      }
+
+      if (insights.length) {
+        writeSectionTitle('AI Trainer Insights');
+        insights.forEach((insight, index) => {
+          writeParagraph(`${index + 1}. ${insight}`, { spacingAfter: 4 });
+        });
+      }
+
+      if (recommendations.length) {
+        writeSectionTitle('Recommendations');
+        recommendations.forEach((recommendation, index) => {
+          writeParagraph(`${index + 1}. ${recommendation}`, { spacingAfter: 4 });
+        });
+      }
+
+      if (resources.length) {
+        writeSectionTitle('Suggested Resources');
+        resources.forEach((resource) => {
+          writeParagraph(`${resource.title} — ${resource.tag}`, { style: 'bold', spacingAfter: 2 });
+          resource.details.forEach((detail) => {
+            writeParagraph(`• ${detail}`, { spacingAfter: 2 });
+          });
+          writeParagraph(`Link: ${resource.url}`, { spacingAfter: 6 });
+        });
+      }
+
+      pdf.save('performance-report.pdf');
+    } catch (downloadError) {
+      console.error('Failed to generate PDF', downloadError);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return (
     <div className="min-h-[80vh] relative">
@@ -230,95 +335,107 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error 
         <div className="absolute inset-0 bg-gradient-to-b from-surface via-surface/80 to-surface" />
       </div>
 
-      <header
-        ref={headerRef}
-        className="relative z-10 border-b border-outline-variant/20 bg-surface/80 backdrop-blur-md mb-8"
-      >
-        <div className="max-w-6xl mx-auto px-6 py-4">
-          <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Performance Dashboard</p>
-          <h1 className="text-3xl font-headline font-bold text-on-surface tracking-tight">Analysis</h1>
-        </div>
-      </header>
+      <div className="relative z-10 max-w-6xl mx-auto">
+        <header
+          ref={headerRef}
+          className="relative z-10 border-b border-outline-variant/20 bg-surface/80 backdrop-blur-md mb-8"
+        >
+          <div className="px-6 py-4">
+            <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Performance Dashboard</p>
+            <h1 className="text-3xl font-headline font-bold text-on-surface tracking-tight">Analysis</h1>
+          </div>
+        </header>
 
-      <div className="relative z-10 px-6 pb-12 space-y-8 max-w-6xl mx-auto">
-        {isLoading && (
-          <div className="rounded-2xl border border-primary/20 bg-surface-container-high/70 px-6 py-4 text-sm text-on-surface-variant">
-            Gathering the latest analysis... this may take a few seconds.
-          </div>
-        )}
-        {error && !isLoading && (
-          <div className="rounded-2xl border border-red-500/40 bg-red-500/10 px-6 py-4 text-sm text-red-400">
-            {error}
-          </div>
-        )}
-        {targetGoal && (
-          <div className="rounded-3xl border border-outline-variant/20 bg-surface-container-lowest/80 px-6 py-5 shadow-sm">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Physique Goal</p>
-                <h3 className="text-2xl font-headline font-bold text-on-surface mt-1">
-                  {targetGoal.targetWeight} kg · {targetGoal.targetBodyFat}% BF
-                </h3>
-              </div>
-              <span className="rounded-full bg-primary/10 px-4 py-1 text-xs font-bold text-primary uppercase tracking-[0.3em]">
-                {targetGoal.targetTimelineMonths} months
-              </span>
+        <div className="px-6 pb-12 space-y-8">
+          {isLoading && (
+            <div className="rounded-2xl border border-primary/20 bg-surface-container-high/70 px-6 py-4 text-sm text-on-surface-variant">
+              Gathering the latest analysis... this may take a few seconds.
             </div>
-            {targetGoal.customGoal && (
-              <p className="text-sm text-on-surface-variant mt-3">{targetGoal.customGoal}</p>
-            )}
-          </div>
-        )}
+          )}
+          {error && !isLoading && (
+            <div className="rounded-2xl border border-red-500/40 bg-red-500/10 px-6 py-4 text-sm text-red-400">
+              {error}
+            </div>
+          )}
+          {targetGoal && (
+            <div className="rounded-3xl border border-outline-variant/20 bg-surface-container-lowest/80 px-6 py-5 shadow-sm">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Physique Goal</p>
+                  <h3 className="text-2xl font-headline font-bold text-on-surface mt-1">
+                    {targetGoal.targetWeight} kg · {targetGoal.targetBodyFat}% BF
+                  </h3>
+                </div>
+                <span className="rounded-full bg-primary/10 px-4 py-1 text-xs font-bold text-primary uppercase tracking-[0.3em]">
+                  {targetGoal.targetTimelineMonths} months
+                </span>
+              </div>
+              {targetGoal.customGoal && (
+                <p className="text-sm text-on-surface-variant mt-3">{targetGoal.customGoal}</p>
+              )}
+            </div>
+          )}
 
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {metrics.map((metric, index) => (
-            <MetricCard
-              key={metric.title}
-              {...metric}
-              color={index % 2 === 1 ? '#006571' : undefined}
-            />
-          ))}
-        </section>
-
-        <section className="space-y-4">
-          <div className="flex items-center gap-3">
-            <Sparkles className="w-6 h-6 text-primary" />
-            <h2 className="font-headline text-2xl font-bold">AI Trainer Insights</h2>
-          </div>
-          <div className="space-y-3 rounded-3xl border border-outline-variant/10 bg-surface-container-lowest/80 p-6 text-sm text-on-surface-variant">
-            {insights.map((insight, idx) => (
-              <p key={`insight-${idx}`}>{insight}</p>
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {metrics.map((metric, index) => (
+              <MetricCard
+                key={metric.title}
+                {...metric}
+                color={index % 2 === 1 ? '#006571' : undefined}
+              />
             ))}
-          </div>
-        </section>
+          </section>
 
-        <section className="space-y-4">
-          <h2 className="font-headline text-2xl font-bold">Recommendations</h2>
-          <div className="rounded-3xl border border-outline-variant/10 bg-[#def3ea] p-6 space-y-3 text-sm text-on-surface-variant">
-            {recommendations.map((item, idx) => (
-              <p key={`rec-${idx}`}>{item}</p>
-            ))}
-          </div>
-        </section>
+          <section className="space-y-4">
+            <div className="flex items-center gap-3">
+              <Sparkles className="w-6 h-6 text-primary" />
+              <h2 className="font-headline text-2xl font-bold">AI Trainer Insights</h2>
+            </div>
+            <div className="space-y-3 rounded-3xl border border-outline-variant/10 bg-surface-container-lowest/80 p-6 text-sm text-on-surface-variant">
+              {insights.map((insight, idx) => (
+                <p key={`insight-${idx}`}>{insight}</p>
+              ))}
+            </div>
+          </section>
 
-        <section className="space-y-4">
-          <h2 className="font-headline text-2xl font-bold">Recommended Resources</h2>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {resources.map((resource) => (
-              <ResourceCard key={resource.title} {...resource} />
-            ))}
-          </div>
-        </section>
+          <section className="space-y-4">
+            <h2 className="font-headline text-2xl font-bold">Recommendations</h2>
+            <div className="rounded-3xl border border-outline-variant/10 bg-[#def3ea] p-6 space-y-3 text-sm text-on-surface-variant">
+              {recommendations.map((item, idx) => (
+                <p key={`rec-${idx}`}>{item}</p>
+              ))}
+            </div>
+          </section>
 
-        <div className="flex justify-center">
-          <button
-            type="button"
-            className="relative overflow-hidden flex items-center justify-center rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-8 py-4 text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90"
-            onClick={onReturn}
-          >
-            <span className="shine-overlay" aria-hidden="true"></span>
-            <span className="relative z-10">Close report</span>
-          </button>
+          <section className="space-y-4">
+            <h2 className="font-headline text-2xl font-bold">Recommended Resources</h2>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {resources.map((resource) => (
+                <ResourceCard key={resource.title} {...resource} />
+              ))}
+            </div>
+          </section>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              className="relative overflow-hidden flex items-center justify-center rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-8 py-4 text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90"
+              onClick={onReturn}
+            >
+              <span className="shine-overlay" aria-hidden="true"></span>
+              <span className="relative z-10">Close report</span>
+            </button>
+            <button
+              type="button"
+              disabled={isDownloading}
+              onClick={handleDownloadReport}
+              className="relative inline-flex items-center justify-center rounded-2xl border border-outline-variant/40 bg-surface-container-lowest/90 px-6 py-3 text-sm font-semibold text-on-surface shadow-sm transition hover:border-primary hover:text-primary"
+            >
+              <span className="relative z-10">
+                {isDownloading ? 'Preparing PDF…' : 'Download report'}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
