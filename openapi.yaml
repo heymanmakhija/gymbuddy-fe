@@ -31,22 +31,22 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserCreationRequest'
+              $ref: "#/components/schemas/UserCreationRequest"
       responses:
-        '201':
+        "201":
           description: Created user
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserResponse'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '409':
+                $ref: "#/components/schemas/UserResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "409":
           description: Name already exists
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
 
   /activity:
     post:
@@ -61,28 +61,28 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ActivityRequest'
+              $ref: "#/components/schemas/ActivityRequest"
       responses:
-        '201':
+        "201":
           description: Activity created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ActivityResponse'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '404':
+                $ref: "#/components/schemas/ActivityResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
           description: User not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
           description: Rate limited
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
 
   /preferences/activity:
     post:
@@ -97,18 +97,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PreferencesActivityRequest'
+              $ref: "#/components/schemas/PreferencesActivityRequest"
       responses:
-        '200':
+        "200":
           description: Preferences acknowledged
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PreferencesResponse'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '404':
-          $ref: '#/components/responses/UserNotFound'
+                $ref: "#/components/schemas/PreferencesResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/UserNotFound"
 
   /data:
     get:
@@ -125,14 +125,14 @@ paths:
             type: string
             format: uuid
       responses:
-        '200':
+        "200":
           description: Aggregated user data
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DataResponse'
-        '404':
-          $ref: '#/components/responses/UserNotFound'
+                $ref: "#/components/schemas/DataResponse"
+        "404":
+          $ref: "#/components/responses/UserNotFound"
 
   /analyse:
     post:
@@ -147,22 +147,45 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AnalysisRequest'
+              $ref: "#/components/schemas/AnalysisRequest"
       responses:
-        '200':
+        "200":
           description: Analysis result
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AnalysisResponse'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '503':
+                $ref: "#/components/schemas/AnalysisResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "503":
           description: Service temporarily unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /analyse/last/{userId}:
+    get:
+      summary: Fetch the most recent analysis report
+      description: Returns the latest completed analysis for the current user.
+      operationId: getLastAnalysis
+      tags:
+        - Analytics
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Most recent analysis response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResponse"
+        "404":
+          $ref: "#/components/responses/UserNotFound"
 
 components:
   schemas:
@@ -186,8 +209,7 @@ components:
           type: object
           properties:
             id:
-              type: string
-              format: uuid
+              type: integer
             name:
               type: string
             preferencesConfigured:
@@ -207,6 +229,9 @@ components:
             updatedAt:
               type: string
               format: date-time
+            hasAnalysis:
+              type: boolean
+              description: Indicates whether an analysis report exists for this user.
 
     ActivityRequest:
       type: object
@@ -217,8 +242,7 @@ components:
         - bodyFat
       properties:
         userId:
-          type: string
-          format: uuid
+          type: integer
         weight:
           type: number
           description: Latest body weight the user dialed in via the manual log (kg)
@@ -286,7 +310,7 @@ components:
           type: string
           example: success
         data:
-          $ref: '#/components/schemas/Preference'
+          $ref: "#/components/schemas/Preference"
 
     Preference:
       type: object
@@ -344,16 +368,16 @@ components:
               type: string
               format: uuid
             preferences:
-              $ref: '#/components/schemas/Preference'
+              $ref: "#/components/schemas/Preference"
             metrics:
-              $ref: '#/components/schemas/Metrics'
+              $ref: "#/components/schemas/Metrics"
             lastScanDate:
               type: string
               format: date-time
             uploads:
               type: array
               items:
-                $ref: '#/components/schemas/UploadRecord'
+                $ref: "#/components/schemas/UploadRecord"
 
     AnalysisRequest:
       type: object
@@ -478,10 +502,10 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
     UserNotFound:
       description: User does not exist
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"

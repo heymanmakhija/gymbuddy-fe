@@ -20,6 +20,8 @@ interface HomeScreenProps {
   isAnalyzing: boolean;
   analysisError?: string | null;
   lastScan?: LastScanSnapshot | null;
+  onViewLastAnalysis: () => void;
+  hasPreviousAnalysis: boolean;
 }
 
 export default function HomeScreen({
@@ -30,6 +32,8 @@ export default function HomeScreen({
   isAnalyzing,
   analysisError,
   lastScan,
+  onViewLastAnalysis,
+  hasPreviousAnalysis,
 }: HomeScreenProps) {
   const defaultWeight = 75;
   const defaultBodyFat = 12;
@@ -139,6 +143,23 @@ export default function HomeScreen({
                 </p>
               </div>
             </div>
+            {hasPreviousAnalysis && (
+              <div className="flex items-center justify-start mt-6 px-2">
+                <button
+                  type="button"
+                  onClick={onViewLastAnalysis}
+                  disabled={isAnalyzing}
+                  className={`flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.4em] transition ${
+                    isAnalyzing
+                      ? 'text-on-surface-variant/60 cursor-not-allowed'
+                      : 'text-secondary hover:text-secondary/80 cursor-pointer'
+                  }`}
+                >
+                  Last full analysis
+                  <ArrowRight size={12} />
+                </button>
+              </div>
+            )}
           </motion.section>
         )}
 

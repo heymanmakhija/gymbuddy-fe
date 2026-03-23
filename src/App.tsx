@@ -26,7 +26,7 @@ type Theme = 'light' | 'dark';
 interface CreateUserResponse {
   status: string;
   data: {
-    id: string;
+    id: number;
     name: string;
     preferencesConfigured?: boolean;
     latestInput?: {
@@ -34,6 +34,7 @@ interface CreateUserResponse {
       bodyFat: number;
       muscleMass: number;
     };
+    hasAnalysis?: boolean;
   };
 }
 
@@ -46,6 +47,7 @@ export default function App() {
   const [userHeight] = useState(178);
   const [userId, setUserId] = useState<string | null>(null);
   const [lastScan, setLastScan] = useState<LastScanSnapshot | null>(null);
+  const [hasAnalysis, setHasAnalysis] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === 'undefined') {
       return 'light';
@@ -110,7 +112,7 @@ export default function App() {
         return res.json() as Promise<CreateUserResponse>;
       })
       .then((body) => {
-        setUserId(body.data.id);
+    setUserId(String(body.data.id));
         setUserName(body.data.name ?? payloadName);
         if (body.data.latestInput) {
           setLastScan({
@@ -123,6 +125,7 @@ export default function App() {
         } else {
           setLastScan(null);
         }
+        setHasAnalysis(Boolean(body.data.hasAnalysis));
         setIsStarted(true);
         if (body.data.preferencesConfigured) {
           setStage('upload');
@@ -207,6 +210,50 @@ export default function App() {
   };
 
   const enterPreferences = () => setStage('preferences');
+  const viewLastAnalysis = () => {
+    if (!userId) {
+      setAnalysisError('Please finish the welcome step first.');
+      return;
+    }
+    if (isAnalyzing) {
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setAnalysisError(null);
+
+    fetch(buildRenderBackendUrl(`/gb/analyse/last/${encodeURIComponent(userId)}`), {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+      },
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          let errorPayload;
+          try {
+            errorPayload = await res.json();
+          } catch {
+            errorPayload = null;
+          }
+          const message = errorPayload?.message ?? `Server responded with ${res.status}.`;
+          throw new Error(message);
+        }
+        return res.json();
+      })
+      .then((body) => {
+        setAnalysisData(body.data);
+        setHasAnalysis(true);
+        setStage('analysis');
+      })
+      .catch((err) => {
+        console.error(err);
+        setAnalysisError(err instanceof Error ? err.message : 'Unable to load analysis.');
+      })
+      .finally(() => {
+        setIsAnalyzing(false);
+      });
+  };
   const handleRunAnalysis = (payload: {
     weight: number;
     height: number;
@@ -251,6 +298,7 @@ export default function App() {
       })
       .then((body) => {
         setAnalysisData(body.data);
+        setHasAnalysis(true);
         setStage('analysis');
       })
       .catch((err) => {
@@ -300,6 +348,8 @@ export default function App() {
                 onRunAnalysis={handleRunAnalysis}
                 isAnalyzing={isAnalyzing}
                 analysisError={analysisError}
+                onViewLastAnalysis={viewLastAnalysis}
+                hasPreviousAnalysis={hasAnalysis}
               />
             </motion.div>
           )}
