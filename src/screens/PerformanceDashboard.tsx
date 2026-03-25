@@ -186,7 +186,7 @@ const ResourceCard: FC<ResourceCardProps> = ({ title, image, tag, url, details }
     </div>
     <div className="p-6 flex flex-col gap-4">
       <div>
-        <h4 className="font-headline text-2xl font-bold">{title}</h4>
+        <h4 className="font-headline text-2xl font-bold text-on-surface">{title}</h4>
         <div className="mt-3 space-y-2 text-sm text-on-surface-variant">
           {details.map((detail, idx) => (
             <p key={`${title}-${idx}`} className="leading-relaxed">
@@ -198,6 +198,10 @@ const ResourceCard: FC<ResourceCardProps> = ({ title, image, tag, url, details }
       <span className="text-xs font-semibold uppercase tracking-[0.4em] text-on-surface-variant">Open resource</span>
     </div>
   </motion.a>
+);
+
+const RecommendationItem: FC<{ text: string }> = ({ text }) => (
+  <p className="text-sm leading-relaxed text-on-surface">{text}</p>
 );
 
 interface PerformanceDashboardProps {
@@ -237,23 +241,15 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error 
         }
       };
 
-      const sanitize = (text: string) => text.replace(/\s+/g, ' ').trim();
-      const BASE_FONT_SIZE = 11;
-      const writeParagraph = (
+      const writeLines = (
         text: string,
-        options: {
-          size?: number;
-          style?: 'normal' | 'bold';
-          align?: 'left' | 'center';
-          spacingAfter?: number;
-          lineHeight?: number;
-        } = {},
+        options: { size?: number; style?: 'normal' | 'bold'; align?: 'left' | 'center'; spacingAfter?: number } = {},
       ) => {
-        const fontSize = options.size ?? BASE_FONT_SIZE;
-        const lineHeight = options.lineHeight ?? fontSize * 1.15;
-        const lines = pdf.splitTextToSize(sanitize(text), pageWidth - margin * 2);
+        const size = options.size ?? 12;
+        const lineHeight = size * 1.2;
+        const lines = pdf.splitTextToSize(text, pageWidth - margin * 2);
         pdf.setFont('helvetica', options.style ?? 'normal');
-        pdf.setFontSize(fontSize);
+        pdf.setFontSize(size);
         lines.forEach((line) => {
           ensureSpace(lineHeight);
           const x = options.align === 'center' ? pageWidth / 2 : margin;
@@ -263,55 +259,54 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error 
         cursorY += options.spacingAfter ?? 6;
       };
 
-      const writeSectionTitle = (title: string) =>
-        writeParagraph(title, { size: 14, style: 'bold', align: 'left', spacingAfter: 6, lineHeight: 16 });
+      const writeSectionTitle = (title: string) => writeLines(title, { size: 14, style: 'bold', spacingAfter: 6 });
 
-      writeParagraph('Performance Report', { size: 18, style: 'bold', align: 'center', spacingAfter: 8, lineHeight: 20 });
-      writeParagraph(`Generated ${new Date().toLocaleString()}`, { size: 10, align: 'center', spacingAfter: 16, lineHeight: 12 });
+      writeLines('Performance Report', { size: 18, style: 'bold', align: 'center', spacingAfter: 8 });
+      writeLines(`Generated ${new Date().toLocaleString()}`, { size: 10, align: 'center', spacingAfter: 16 });
 
       if (targetGoal) {
-        writeSectionTitle('Target Physique');
-        writeParagraph(
+        writeLines('Target Physique', { size: 14, style: 'bold', spacingAfter: 4 });
+        writeLines(
           `${targetGoal.targetWeight} kg · ${targetGoal.targetBodyFat}% BF over ${targetGoal.targetTimelineMonths} months`,
-          { spacingAfter: 6 },
+          { size: 12, spacingAfter: 6 },
         );
         if (targetGoal.customGoal) {
-          writeParagraph(`Notes: ${targetGoal.customGoal}`, { spacingAfter: 8 });
+          writeLines(`Notes: ${targetGoal.customGoal}`, { size: 11, spacingAfter: 8 });
         }
       }
 
       if (metrics.length) {
-        writeSectionTitle('Metrics');
+        writeLines('Metrics', { size: 14, style: 'bold', spacingAfter: 6 });
         metrics.forEach((metric) => {
           const valueLabel = `${metric.value}${metric.unit ? ` ${metric.unit}` : ''}`;
-          writeParagraph(`${metric.title}: ${valueLabel} (${metric.change})`, { spacingAfter: 2 });
+          writeLines(`${metric.title}: ${valueLabel} (${metric.change})`, { size: 12, style: 'bold' });
           const trendText = metric.trend.map((point) => `${point.month}: ${point.value}`).join(', ');
-          writeParagraph(`Trend: ${trendText}`, { spacingAfter: 6 });
+          writeLines(`Trend: ${trendText}`, { size: 10, spacingAfter: 6 });
         });
       }
 
       if (insights.length) {
-        writeSectionTitle('AI Trainer Insights');
+        writeLines('AI Trainer Insights', { size: 14, style: 'bold', spacingAfter: 6 });
         insights.forEach((insight, index) => {
-          writeParagraph(`${index + 1}. ${insight}`, { spacingAfter: 4 });
+          writeLines(`${index + 1}. ${insight}`, { size: 11, spacingAfter: 4 });
         });
       }
 
       if (recommendations.length) {
         writeSectionTitle('Recommendations');
         recommendations.forEach((recommendation, index) => {
-          writeParagraph(`${index + 1}. ${recommendation}`, { spacingAfter: 4 });
+          writeLines(`${index + 1}. ${recommendation}`, { size: 11, spacingAfter: 4 });
         });
       }
 
       if (resources.length) {
         writeSectionTitle('Suggested Resources');
         resources.forEach((resource) => {
-          writeParagraph(`${resource.title} — ${resource.tag}`, { style: 'bold', spacingAfter: 2 });
+          writeLines(`${resource.title} — ${resource.tag}`, { size: 12, style: 'bold' });
           resource.details.forEach((detail) => {
-            writeParagraph(`• ${detail}`, { spacingAfter: 2 });
+            writeLines(`• ${detail}`, { size: 10, spacingAfter: 2 });
           });
-          writeParagraph(`Link: ${resource.url}`, { spacingAfter: 6 });
+          writeLines(`Link: ${resource.url}`, { size: 10, spacingAfter: 6 });
         });
       }
 
@@ -399,10 +394,13 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error 
           </section>
 
           <section className="space-y-4">
-            <h2 className="font-headline text-2xl font-bold">Recommendations</h2>
-            <div className="rounded-3xl border border-outline-variant/10 bg-[#def3ea] p-6 space-y-3 text-sm text-on-surface-variant">
+            <div className="flex items-center gap-3">
+              <h2 className="font-headline text-2xl font-bold text-on-surface">Recommendations</h2>
+              <span className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Tailored plan</span>
+            </div>
+            <div className="rounded-3xl border border-outline-variant/20 bg-gradient-to-br from-surface-container-lowest/80 via-surface-container-low/70 to-primary/5 p-6 space-y-4 shadow-[0_25px_60px_rgba(0,0,0,0.4)] backdrop-blur-lg">
               {recommendations.map((item, idx) => (
-                <p key={`rec-${idx}`}>{item}</p>
+                <RecommendationItem key={`rec-${idx}`} text={item} />
               ))}
             </div>
           </section>
