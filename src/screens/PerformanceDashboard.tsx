@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { FC } from 'react';
 import {
   LineChart,
@@ -10,8 +10,13 @@ import {
   YAxis,
 } from 'recharts';
 import { Sparkles } from 'lucide-react';
-import type { AnalysisMetric, AnalysisResponseData, AnalysisResource } from '../types';
-import { jsPDF } from 'jspdf';
+import type {
+  AnalysisMetric,
+  AnalysisResponseData,
+  AnalysisResource,
+  AnalysisTargetGoal,
+} from '../types';
+import { PDFDownloadLink, Document, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 
 const DEFAULT_METRICS: AnalysisMetric[] = [
   {
@@ -98,6 +103,222 @@ const DEFAULT_RESOURCES: AnalysisResource[] = [
     details: ['4-day split emphasizing compound lifts + accessories.'],
   },
 ];
+
+type Theme = 'light' | 'dark';
+
+const themePalette = {
+  light: {
+    background: '#f7f7f9',
+    card: '#ffffff',
+    text: '#111827',
+    muted: '#6b7280',
+    accent: '#006571',
+    sectionTitle: '#15803d',
+  },
+  dark: {
+    background: '#0b0f13',
+    card: '#111827',
+    text: '#f8fafc',
+    muted: '#94a3b8',
+    accent: '#5eead4',
+    sectionTitle: '#cbd5f5',
+  },
+} as const;
+
+const createPdfStyles = (theme: Theme) =>
+  StyleSheet.create({
+    page: {
+      padding: 24,
+      fontFamily: 'Helvetica',
+      backgroundColor: themePalette[theme].background,
+      color: themePalette[theme].text,
+    },
+    header: {
+      marginBottom: 16,
+    },
+    title: {
+      fontSize: 26,
+      fontWeight: 'bold',
+      color: themePalette[theme].text,
+      marginBottom: 6,
+    },
+    subTitle: {
+      fontSize: 12,
+      color: themePalette[theme].muted,
+      marginBottom: 2,
+    },
+    generated: {
+      fontSize: 10,
+      color: themePalette[theme].muted,
+      marginBottom: 16,
+    },
+    section: {
+      marginBottom: 20,
+    },
+    sectionTitle: {
+      fontSize: 14,
+      fontWeight: 'bold',
+      marginBottom: 8,
+      color: themePalette[theme].sectionTitle,
+    },
+    paragraph: {
+      fontSize: 11,
+      lineHeight: 1.5,
+      marginBottom: 4,
+      color: themePalette[theme].text,
+    },
+    metricGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+    },
+    metricCard: {
+      width: '48%',
+      backgroundColor: themePalette[theme].card,
+      borderRadius: 12,
+      padding: 12,
+      marginBottom: 12,
+      borderColor: theme === 'dark' ? '#1f2937' : '#e5e7eb',
+      borderWidth: 1,
+    },
+    metricTitle: {
+      fontSize: 10,
+      textTransform: 'uppercase',
+      letterSpacing: 1.5,
+      color: themePalette[theme].muted,
+      marginBottom: 4,
+    },
+    metricValue: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: themePalette[theme].text,
+      marginBottom: 2,
+    },
+    metricTrend: {
+      fontSize: 10,
+      color: themePalette[theme].accent,
+      marginBottom: 6,
+    },
+    resourceCard: {
+      marginBottom: 12,
+      paddingBottom: 8,
+      borderBottomWidth: 1,
+      borderBottomColor: theme === 'dark' ? '#1e293b' : '#e5e7eb',
+    },
+    resourceTitle: {
+      fontSize: 12,
+      fontWeight: 'bold',
+      color: themePalette[theme].text,
+      marginBottom: 2,
+    },
+    resourceTag: {
+      fontSize: 10,
+      color: themePalette[theme].muted,
+      marginBottom: 4,
+    },
+    resourceDetails: {
+      fontSize: 10,
+      color: themePalette[theme].text,
+      marginBottom: 2,
+    },
+    link: {
+      fontSize: 10,
+      color: themePalette[theme].accent,
+      textDecoration: 'underline',
+    },
+  });
+
+interface PerformanceReportDocumentProps {
+  userName: string;
+  targetGoal?: AnalysisTargetGoal;
+  metrics: AnalysisMetric[];
+  insights: string[];
+  recommendations: string[];
+  resources: AnalysisResource[];
+  pdfStyles: ReturnType<typeof createPdfStyles>;
+}
+
+const PerformanceReportDocument: FC<PerformanceReportDocumentProps> = ({
+  userName,
+  targetGoal,
+  metrics,
+  insights,
+  recommendations,
+  resources,
+  pdfStyles,
+}) => (
+  <Document>
+    <Page size="A4" style={pdfStyles.page}>
+      <View style={pdfStyles.header}>
+        <Text style={pdfStyles.title}>Performance Dashboard</Text>
+        <Text style={pdfStyles.subTitle}>{userName ? `${userName}'s insights` : 'Performance highlights'}</Text>
+        <Text style={pdfStyles.generated}>Generated {new Date().toLocaleString()}</Text>
+      </View>
+      {targetGoal && (
+        <View style={pdfStyles.section}>
+          <Text style={pdfStyles.sectionTitle}>Physique Goal</Text>
+          <Text style={pdfStyles.paragraph}>
+            {targetGoal.targetWeight} kg · {targetGoal.targetBodyFat}% BF over {targetGoal.targetTimelineMonths} months
+          </Text>
+          {targetGoal.customGoal && <Text style={pdfStyles.paragraph}>{targetGoal.customGoal}</Text>}
+        </View>
+      )}
+      <View style={pdfStyles.section}>
+        <Text style={pdfStyles.sectionTitle}>Metrics</Text>
+        <View style={pdfStyles.metricGrid}>
+          {metrics.map((metric) => (
+            <View key={metric.title} style={pdfStyles.metricCard}>
+              <Text style={pdfStyles.metricTitle}>{metric.title}</Text>
+              <Text style={pdfStyles.metricValue}>
+                {metric.value}
+                {metric.unit ? ` ${metric.unit}` : ''}
+              </Text>
+              <Text style={pdfStyles.metricTrend}>{metric.change}</Text>
+              <Text style={pdfStyles.paragraph}>
+                {metric.trend.map((point) => `${point.month}: ${point.value}`).join(', ')}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <View style={pdfStyles.section}>
+        <Text style={pdfStyles.sectionTitle}>AI Trainer Insights</Text>
+        {insights.map((insight, index) => (
+          <Text key={`insight-${index}`} style={pdfStyles.paragraph}>
+            {index + 1}. {insight}
+          </Text>
+        ))}
+      </View>
+      <View style={pdfStyles.section}>
+        <Text style={pdfStyles.sectionTitle}>Recommendations</Text>
+        {recommendations.map((rec, index) => (
+          <Text key={`rec-${index}`} style={pdfStyles.paragraph}>
+            {index + 1}. {rec}
+          </Text>
+        ))}
+      </View>
+    </Page>
+    <Page size="A4" style={pdfStyles.page}>
+      <View style={pdfStyles.section}>
+        <Text style={pdfStyles.sectionTitle}>Recommended Resources</Text>
+        {resources.map((resource) => (
+          <View key={resource.title} style={pdfStyles.resourceCard}>
+            <Text style={pdfStyles.resourceTitle}>{resource.title}</Text>
+            <Text style={pdfStyles.resourceTag}>{resource.tag}</Text>
+            {resource.details.map((detail, idx) => (
+              <Text key={`${resource.title}-${idx}`} style={pdfStyles.resourceDetails}>
+                {detail}
+              </Text>
+            ))}
+            <Link style={pdfStyles.link} src={resource.url}>
+              Open resource
+            </Link>
+          </View>
+        ))}
+      </View>
+    </Page>
+  </Document>
+);
 
 interface MetricCardProps {
   title: string;
@@ -209,11 +430,12 @@ interface PerformanceDashboardProps {
   data: AnalysisResponseData | null;
   isLoading: boolean;
   error?: string | null;
+  theme: Theme;
+  userName: string;
 }
 
-export default function PerformanceDashboard({ onReturn, data, isLoading, error }: PerformanceDashboardProps) {
+export default function PerformanceDashboard({ onReturn, data, isLoading, error, theme, userName }: PerformanceDashboardProps) {
   const headerRef = useRef<HTMLDivElement | null>(null);
-  const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
     headerRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
@@ -225,98 +447,21 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error 
   const resources = data?.resources ?? DEFAULT_RESOURCES;
   const targetGoal = data?.targetGoal;
 
-  const handleDownloadReport = () => {
-    setIsDownloading(true);
-    try {
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 40;
-      let cursorY = margin;
 
-      const ensureSpace = (required: number) => {
-        if (cursorY + required > pageHeight - margin) {
-          pdf.addPage();
-          cursorY = margin;
-        }
-      };
-
-      const writeLines = (
-        text: string,
-        options: { size?: number; style?: 'normal' | 'bold'; align?: 'left' | 'center'; spacingAfter?: number } = {},
-      ) => {
-        const size = options.size ?? 12;
-        const lineHeight = size * 1.2;
-        const lines = pdf.splitTextToSize(text, pageWidth - margin * 2);
-        pdf.setFont('helvetica', options.style ?? 'normal');
-        pdf.setFontSize(size);
-        lines.forEach((line) => {
-          ensureSpace(lineHeight);
-          const x = options.align === 'center' ? pageWidth / 2 : margin;
-          pdf.text(line, x, cursorY, { align: options.align ?? 'left' });
-          cursorY += lineHeight;
-        });
-        cursorY += options.spacingAfter ?? 6;
-      };
-
-      const writeSectionTitle = (title: string) => writeLines(title, { size: 14, style: 'bold', spacingAfter: 6 });
-
-      writeLines('Performance Report', { size: 18, style: 'bold', align: 'center', spacingAfter: 8 });
-      writeLines(`Generated ${new Date().toLocaleString()}`, { size: 10, align: 'center', spacingAfter: 16 });
-
-      if (targetGoal) {
-        writeLines('Target Physique', { size: 14, style: 'bold', spacingAfter: 4 });
-        writeLines(
-          `${targetGoal.targetWeight} kg · ${targetGoal.targetBodyFat}% BF over ${targetGoal.targetTimelineMonths} months`,
-          { size: 12, spacingAfter: 6 },
-        );
-        if (targetGoal.customGoal) {
-          writeLines(`Notes: ${targetGoal.customGoal}`, { size: 11, spacingAfter: 8 });
-        }
-      }
-
-      if (metrics.length) {
-        writeLines('Metrics', { size: 14, style: 'bold', spacingAfter: 6 });
-        metrics.forEach((metric) => {
-          const valueLabel = `${metric.value}${metric.unit ? ` ${metric.unit}` : ''}`;
-          writeLines(`${metric.title}: ${valueLabel} (${metric.change})`, { size: 12, style: 'bold' });
-          const trendText = metric.trend.map((point) => `${point.month}: ${point.value}`).join(', ');
-          writeLines(`Trend: ${trendText}`, { size: 10, spacingAfter: 6 });
-        });
-      }
-
-      if (insights.length) {
-        writeLines('AI Trainer Insights', { size: 14, style: 'bold', spacingAfter: 6 });
-        insights.forEach((insight, index) => {
-          writeLines(`${index + 1}. ${insight}`, { size: 11, spacingAfter: 4 });
-        });
-      }
-
-      if (recommendations.length) {
-        writeSectionTitle('Recommendations');
-        recommendations.forEach((recommendation, index) => {
-          writeLines(`${index + 1}. ${recommendation}`, { size: 11, spacingAfter: 4 });
-        });
-      }
-
-      if (resources.length) {
-        writeSectionTitle('Suggested Resources');
-        resources.forEach((resource) => {
-          writeLines(`${resource.title} — ${resource.tag}`, { size: 12, style: 'bold' });
-          resource.details.forEach((detail) => {
-            writeLines(`• ${detail}`, { size: 10, spacingAfter: 2 });
-          });
-          writeLines(`Link: ${resource.url}`, { size: 10, spacingAfter: 6 });
-        });
-      }
-
-      pdf.save('performance-report.pdf');
-    } catch (downloadError) {
-      console.error('Failed to generate PDF', downloadError);
-    } finally {
-      setIsDownloading(false);
-    }
-  };
+  const reportDoc = useMemo(
+    () => (
+      <PerformanceReportDocument
+        userName={userName}
+        targetGoal={targetGoal}
+        metrics={metrics}
+        insights={insights}
+        recommendations={recommendations}
+        resources={resources}
+        pdfStyles={createPdfStyles(theme)}
+      />
+    ),
+    [metrics, insights, recommendations, resources, targetGoal, theme, userName]
+  );
 
   return (
     <div className="min-h-[80vh] relative">
@@ -336,9 +481,12 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error 
           className="relative z-10 border-b border-outline-variant/20 bg-surface/80 backdrop-blur-md mb-8"
         >
           <div className="px-6 py-4">
-            <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Performance Dashboard</p>
-            <h1 className="text-3xl font-headline font-bold text-on-surface tracking-tight">Analysis</h1>
-          </div>
+              <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Performance Dashboard</p>
+              <h1 className="text-3xl font-headline font-bold text-on-surface tracking-tight">Analysis</h1>
+              <p className="mt-1 text-sm text-on-surface-variant">
+                {userName ? `${userName}'s dashboard` : 'Performance insights'}
+              </p>
+            </div>
         </header>
 
         <div className="px-6 pb-12 space-y-8">
@@ -423,16 +571,18 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error 
               <span className="shine-overlay" aria-hidden="true"></span>
               <span className="relative z-10">Close report</span>
             </button>
-            <button
-              type="button"
-              disabled={isDownloading}
-              onClick={handleDownloadReport}
-              className="relative inline-flex items-center justify-center rounded-2xl border border-outline-variant/40 bg-surface-container-lowest/90 px-6 py-3 text-sm font-semibold text-on-surface shadow-sm transition hover:border-primary hover:text-primary"
-            >
-              <span className="relative z-10">
-                {isDownloading ? 'Preparing PDF…' : 'Download report'}
-              </span>
-            </button>
+            <PDFDownloadLink document={reportDoc} fileName="performance-dashboard.pdf" style={{ textDecoration: 'none' }}>
+              {({ loading }) => (
+                <span
+                  className={`relative inline-flex items-center justify-center rounded-2xl border border-outline-variant/40 bg-surface-container-lowest/90 px-6 py-3 text-sm font-semibold text-on-surface shadow-sm transition hover:border-primary hover:text-primary ${
+                    loading ? 'cursor-wait opacity-70' : ''
+                  }`}
+                  aria-busy={loading}
+                >
+                  <span className="relative z-10">{loading ? 'Preparing PDF…' : 'Download report'}</span>
+                </span>
+              )}
+            </PDFDownloadLink>
           </div>
         </div>
       </div>

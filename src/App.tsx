@@ -366,6 +366,8 @@ export default function App() {
                 data={analysisData}
                 isLoading={isAnalyzing}
                 error={analysisError}
+                theme={theme}
+                userName={userName}
               />
             </motion.div>
           )}
