@@ -196,14 +196,30 @@ export default function HomeScreen({
             {/* Manual Entry Card */}
             <div className="flex flex-col p-6 bg-surface-container-lowest/80 backdrop-blur-sm rounded-3xl border border-outline-variant/10 shadow-sm relative overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/10 to-primary/5 pointer-events-none"></div>
-              <div className="relative z-10 flex items-center mb-4 gap-3">
-                <div className="w-12 h-12 bg-secondary-container text-secondary rounded-full flex items-center justify-center shadow-inner">
-                  <FileEdit size={22} />
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-secondary-container text-secondary rounded-full flex items-center justify-center shadow-inner">
+                    <FileEdit size={22} />
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.4em] text-on-surface-variant font-label">Manual Entry</p>
+                    <p className="text-lg font-headline font-bold text-on-surface mt-1">Quick log</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-xs uppercase tracking-[0.4em] text-on-surface-variant font-label">Manual Entry</p>
-                  <p className="text-lg font-headline font-bold text-on-surface mt-1">Quick log</p>
-                </div>
+                {lastScan && (
+                  <div className="flex flex-col items-center gap-1 text-center">
+                    <button
+                      type="button"
+                      onClick={copyLastScanInputs}
+                      className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-on-surface transition hover:border-primary hover:text-primary"
+                    >
+                      Reuse last scan stats
+                    </button>
+                    <p className="text-xs text-on-surface-variant">
+                      {lastScan.weight.toFixed(2)} kg · {lastScan.bodyFat.toFixed(2)}% body fat · Height {userHeight} cm
+                    </p>
+                  </div>
+                )}
               </div>
               <div className="space-y-3 relative z-10">
                 <StyledInput label="Weight" unit="kg" value={manualWeight} onChange={setManualWeight} min={40} max={160} step={0.5} />
@@ -232,25 +248,9 @@ export default function HomeScreen({
           transition={{ delay: 0.2 }}
           className="space-y-6"
         >
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h3 className="text-xl font-headline font-bold text-on-surface">Set Physique Goals</h3>
-                <span className="text-primary font-bold text-sm block mt-1">Target: {targetLabel}</span>
-              </div>
-              {lastScan && (
-                <div className="flex flex-col items-end gap-1">
-                  <button
-                    type="button"
-                    onClick={copyLastScanInputs}
-                    className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-on-surface transition hover:border-primary hover:text-primary"
-                  >
-                    Reuse last scan stats
-                  </button>
-                  <p className="text-xs text-on-surface-variant">
-                    {lastScan.weight.toFixed(2)} kg · {lastScan.bodyFat.toFixed(2)}% body fat · Height {userHeight} cm
-                  </p>
-                </div>
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-xl font-headline font-bold text-on-surface">Set Physique Goals</h3>
+              <span className="text-primary font-bold text-sm">Target: {targetLabel}</span>
             </div>
 
           <div className="bg-surface-container-low/80 backdrop-blur-sm rounded-3xl p-8 space-y-10 shadow-sm border border-outline-variant/10">
