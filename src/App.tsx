@@ -344,6 +344,7 @@ export default function App() {
                 userName={userName}
                 preferences={preferences}
                 lastScan={lastScan}
+                userHeight={userHeight}
                 onEditPreferences={enterPreferences}
                 onRunAnalysis={handleRunAnalysis}
                 isAnalyzing={isAnalyzing}

@@ -22,6 +22,7 @@ interface HomeScreenProps {
   lastScan?: LastScanSnapshot | null;
   onViewLastAnalysis: () => void;
   hasPreviousAnalysis: boolean;
+  userHeight: number;
 }
 
 export default function HomeScreen({
@@ -34,6 +35,7 @@ export default function HomeScreen({
   lastScan,
   onViewLastAnalysis,
   hasPreviousAnalysis,
+  userHeight,
 }: HomeScreenProps) {
   const defaultWeight = 75;
   const defaultBodyFat = 12;
@@ -58,6 +60,18 @@ export default function HomeScreen({
         new Date(lastScan.date)
       )
     : '';
+
+  const copyLastScanInputs = () => {
+    if (!lastScan) {
+      return;
+    }
+
+    setWeight(lastScan.weight);
+    setBodyFat(lastScan.bodyFat);
+    setManualWeight(lastScan.weight);
+    setManualFat(lastScan.bodyFat);
+    setManualHeight(userHeight);
+  };
 
   const formatGenderLabel = (gender: PreferenceSnapshot['gender']) =>
     gender.charAt(0).toUpperCase() + gender.slice(1);
@@ -218,10 +232,26 @@ export default function HomeScreen({
           transition={{ delay: 0.2 }}
           className="space-y-6"
         >
-            <div className="flex justify-between items-center">
-              <h3 className="text-xl font-headline font-bold text-on-surface">Set Physique Goals</h3>
-              <span className="text-primary font-bold text-sm">Target: {targetLabel}</span>
-          </div>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h3 className="text-xl font-headline font-bold text-on-surface">Set Physique Goals</h3>
+                <span className="text-primary font-bold text-sm block mt-1">Target: {targetLabel}</span>
+              </div>
+              {lastScan && (
+                <div className="flex flex-col items-end gap-1">
+                  <button
+                    type="button"
+                    onClick={copyLastScanInputs}
+                    className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-on-surface transition hover:border-primary hover:text-primary"
+                  >
+                    Reuse last scan stats
+                  </button>
+                  <p className="text-xs text-on-surface-variant">
+                    {lastScan.weight.toFixed(2)} kg · {lastScan.bodyFat.toFixed(2)}% body fat · Height {userHeight} cm
+                  </p>
+                </div>
+              )}
+            </div>
 
           <div className="bg-surface-container-low/80 backdrop-blur-sm rounded-3xl p-8 space-y-10 shadow-sm border border-outline-variant/10">
             {/* Weight Goal Slider */}
@@ -303,6 +333,7 @@ export default function HomeScreen({
               </button>
             </div>
           </div>
+
         </div>
       </motion.section>
 
