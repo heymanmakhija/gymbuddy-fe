@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { AnalysisResponseData, LastScanSnapshot, PreferenceSnapshot } from './types';
+import {
+  AnalysisResponseData,
+  InsightsResponseData,
+  MetricsResponseData,
+  RecommendationsResponseData,
+  ResourcesResponseData,
+  LastScanSnapshot,
+  PreferenceSnapshot,
+} from './types';
 import TopAppBar from './components/TopAppBar';
 import WelcomeScreen from './screens/WelcomeScreen';
 import HomeScreen from './screens/HomeScreen';
@@ -38,6 +46,16 @@ interface CreateUserResponse {
   };
 }
 
+type AnalysisInput = {
+  weight: number;
+  height: number;
+  bodyFat: number;
+  targetWeight: number;
+  targetBodyFat: number;
+  targetTimelineMonths: number;
+  customGoal: string;
+};
+
 export default function App() {
   const [isStarted, setIsStarted] = useState(false);
   const [userName, setUserName] = useState('');
@@ -70,6 +88,99 @@ export default function App() {
   const [analysisData, setAnalysisData] = useState<AnalysisResponseData | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  const [resourcesLoading, setResourcesLoading] = useState(false);
+  const [metricsLoading, setMetricsLoading] = useState(false);
+
+  const unwrapResponse = <T,>(body: unknown): T => {
+    if (body && typeof body === 'object' && 'data' in (body as Record<string, unknown>)) {
+      const potential = (body as Record<string, unknown>).data;
+      if (potential !== undefined) {
+        return potential as T;
+      }
+    }
+    return body as T;
+  };
+
+  type ExecuteAnalysisSectionParams<T> = {
+    path: string;
+    body: string;
+    setLoading: (value: boolean) => void;
+    onSuccess: (data: T) => void;
+    onFailure?: (message: string) => void;
+    trackSuccess?: () => void;
+  };
+
+  const executeAnalysisSection = async <T,>({
+    path,
+    body,
+    setLoading,
+    onSuccess,
+    onFailure,
+    trackSuccess = () => {},
+  }: ExecuteAnalysisSectionParams<T>) => {
+    setLoading(true);
+    try {
+      const res = await fetch(buildRenderBackendUrl(path), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body,
+      });
+
+      if (!res.ok) {
+        let payload;
+        try {
+          payload = await res.json();
+        } catch {
+          payload = null;
+        }
+        const message = payload?.message ?? `Server responded with ${res.status}.`;
+        throw new Error(message);
+      }
+
+      const json = await res.json();
+      const payload = unwrapResponse<T>(json);
+      trackSuccess();
+      onSuccess(payload);
+    } catch (err) {
+      console.error(err);
+      const message = err instanceof Error ? err.message : 'Analysis failed.';
+      onFailure?.(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const buildAnalysisBody = (input: AnalysisInput) => {
+    if (!userId) {
+      throw new Error('Missing user identifier for analysis request.');
+    }
+    return JSON.stringify({
+      userId,
+      ...input,
+    });
+  };
+
+  const buildMetricsRequestFromAnalysis = (
+    analysis: AnalysisResponseData | null,
+    scan: LastScanSnapshot | null
+  ): AnalysisInput | null => {
+    if (!analysis?.targetGoal || !scan) {
+      return null;
+    }
+    return {
+      weight: scan.weight,
+      height: userHeight,
+      bodyFat: scan.bodyFat,
+      targetWeight: analysis.targetGoal.targetWeight,
+      targetBodyFat: analysis.targetGoal.targetBodyFat,
+      targetTimelineMonths: analysis.targetGoal.targetTimelineMonths,
+      customGoal: analysis.targetGoal.customGoal ?? '',
+    };
+  };
 
   const handleStart = (name: string) => {
     const trimmedName = name.trim();
@@ -242,9 +353,27 @@ export default function App() {
         return res.json();
       })
       .then((body) => {
-        setAnalysisData(body.data);
+        const existingData = body.data;
+        setAnalysisData(existingData);
         setHasAnalysis(true);
         setStage('analysis');
+
+        const metricsInput = buildMetricsRequestFromAnalysis(existingData, lastScan);
+        if (metricsInput) {
+          const metricsBody = buildAnalysisBody(metricsInput);
+          executeAnalysisSection<MetricsResponseData>({
+            path: '/gb/analyse/metrics',
+            body: metricsBody,
+            setLoading: setMetricsLoading,
+            onSuccess: (data) => {
+              setAnalysisData((prev) => ({
+                ...(prev ?? {}),
+                targetGoal: data.targetGoal ?? prev?.targetGoal,
+                metrics: data.metrics ?? prev?.metrics,
+              }));
+            },
+          });
+        }
       })
       .catch((err) => {
         console.error(err);
@@ -270,44 +399,83 @@ export default function App() {
 
     setIsAnalyzing(true);
     setAnalysisError(null);
+    setAnalysisData(null);
+    setStage('analysis');
+    setHasAnalysis(true);
 
-    fetch(buildRenderBackendUrl('/gb/analyse'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    const requestBody = buildAnalysisBody(payload);
+    let successCount = 0;
+    let failureMessage: string | null = null;
+
+    const trackSuccess = () => {
+      successCount += 1;
+    };
+
+    const handleSectionError = (message: string) => {
+      failureMessage = failureMessage ?? message;
+    };
+
+    const insightsPromise = executeAnalysisSection<InsightsResponseData>({
+      path: '/gb/analyse/insights',
+      body: requestBody,
+      setLoading: setInsightsLoading,
+      onSuccess: (data) => {
+        setAnalysisData((prev) => ({
+          ...(prev ?? {}),
+          insights: data.insights,
+        }));
       },
-      body: JSON.stringify({
-        userId,
-        ...payload,
-      }),
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          let errorPayload;
-          try {
-            errorPayload = await res.json();
-          } catch {
-            errorPayload = null;
-          }
+      onFailure: handleSectionError,
+      trackSuccess,
+    });
+    const recommendationsPromise = executeAnalysisSection<RecommendationsResponseData>({
+      path: '/gb/analyse/recommendations',
+      body: requestBody,
+      setLoading: setRecommendationsLoading,
+      onSuccess: (data) => {
+        setAnalysisData((prev) => ({
+          ...(prev ?? {}),
+          recommendations: data.recommendations,
+        }));
+      },
+      onFailure: handleSectionError,
+      trackSuccess,
+    });
+    const resourcesPromise = executeAnalysisSection<ResourcesResponseData>({
+      path: '/gb/analyse/resources',
+      body: requestBody,
+      setLoading: setResourcesLoading,
+      onSuccess: (data) => {
+        setAnalysisData((prev) => ({
+          ...(prev ?? {}),
+          resources: data.resources,
+        }));
+      },
+      onFailure: handleSectionError,
+      trackSuccess,
+    });
+    const metricsPromise = executeAnalysisSection<MetricsResponseData>({
+      path: '/gb/analyse/metrics',
+      body: requestBody,
+      setLoading: setMetricsLoading,
+      onSuccess: (data) => {
+        setAnalysisData((prev) => ({
+          ...(prev ?? {}),
+          targetGoal: data.targetGoal ?? prev?.targetGoal,
+          metrics: data.metrics ?? prev?.metrics,
+        }));
+      },
+      onFailure: handleSectionError,
+      trackSuccess,
+    });
 
-          const message = errorPayload?.message ?? `Server responded with ${res.status}.`;
-          throw new Error(message);
-        }
-
-        return res.json();
-      })
-      .then((body) => {
-        setAnalysisData(body.data);
-        setHasAnalysis(true);
-        setStage('analysis');
-      })
-      .catch((err) => {
-        console.error(err);
-        setAnalysisError(err instanceof Error ? err.message : 'Analysis failed.');
-      })
-      .finally(() => {
-        setIsAnalyzing(false);
-      });
+    Promise.allSettled([insightsPromise, recommendationsPromise, resourcesPromise, metricsPromise]).finally(() => {
+      setIsAnalyzing(false);
+      if (successCount === 0) {
+        setAnalysisError(failureMessage ?? 'Analysis failed.');
+        setHasAnalysis(false);
+      }
+    });
   };
 
   return (
@@ -369,6 +537,10 @@ export default function App() {
                 error={analysisError}
                 theme={theme}
                 userName={userName}
+                insightsLoading={insightsLoading}
+                recommendationsLoading={recommendationsLoading}
+                resourcesLoading={resourcesLoading}
+                metricsLoading={metricsLoading}
               />
             </motion.div>
           )}

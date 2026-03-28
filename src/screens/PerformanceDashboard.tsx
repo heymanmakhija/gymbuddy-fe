@@ -279,23 +279,6 @@ const formatRecommendationPoint = (point: string) => {
   const detail = rest.join(':').trim();
   return { label: maybeLabel.trim(), detail };
 };
-const DEFAULT_RESOURCES: AnalysisResource[] = [
-  {
-    title: 'Lean Hypertrophy Diet',
-    tag: 'Nutrition',
-    image: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?q=80&w=2071&auto=format&fit=crop',
-    url: '#',
-    details: ['Focus on 6–8 week recomposition macro split.'],
-  },
-  {
-    title: 'Power-Building Split',
-    tag: 'Training',
-    image: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop',
-    url: '#',
-    details: ['4-day split emphasizing compound lifts + accessories.'],
-  },
-];
-
 type Theme = 'light' | 'dark';
 
 const themePalette = {
@@ -664,9 +647,24 @@ interface PerformanceDashboardProps {
   error?: string | null;
   theme: Theme;
   userName: string;
+  insightsLoading: boolean;
+  recommendationsLoading: boolean;
+  resourcesLoading: boolean;
+  metricsLoading: boolean;
 }
 
-export default function PerformanceDashboard({ onReturn, data, isLoading, error, theme, userName }: PerformanceDashboardProps) {
+export default function PerformanceDashboard({
+  onReturn,
+  data,
+  isLoading,
+  error,
+  theme,
+  userName,
+  insightsLoading,
+  recommendationsLoading,
+  resourcesLoading,
+  metricsLoading,
+}: PerformanceDashboardProps) {
   const headerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -676,7 +674,7 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error,
   const metrics = data?.metrics ?? [];
   const insights = data?.insights ?? [];
   const rawRecommendations = data?.recommendations;
-  const resources = data?.resources ?? DEFAULT_RESOURCES;
+  const resources = data?.resources ?? [];
   const targetGoal = data?.targetGoal;
   const recommendationSections = useMemo(
     () => buildRecommendationSectionsFromInput(rawRecommendations),
@@ -704,6 +702,16 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error,
     ),
     [metrics, insights, recommendationSections, resources, targetGoal, theme, userName, reportGeneratedAt, dietPlanMeals]
   );
+  const hasInsightsPayload = Boolean(data?.insights?.length);
+  const hasResourcesPayload = Boolean(data?.resources?.length);
+  const recommendationsInput = data?.recommendations;
+  const hasRecommendationsPayload =
+    Boolean(recommendationsInput) &&
+    (typeof recommendationsInput === 'string'
+      ? recommendationsInput.trim().length > 0
+      : Array.isArray(recommendationsInput)
+      ? recommendationsInput.length > 0
+      : Object.keys(recommendationsInput).length > 0);
 
   return (
     <div className="min-h-[80vh] relative">
@@ -762,9 +770,15 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error,
           )}
 
           {metrics.length === 0 ? (
-            <div className="rounded-3xl border border-outline-variant/10 bg-surface-container-lowest/80 px-6 py-5 text-sm text-on-surface-variant">
-              Metrics will appear after the analysis finishes.
-            </div>
+            metricsLoading ? (
+              <div className="rounded-3xl border border-outline-variant/10 bg-surface-container-lowest/80 px-6 py-5 text-sm text-on-surface-variant">
+                Please wait while we load your projections.
+              </div>
+            ) : (
+              <div className="rounded-3xl border border-outline-variant/10 bg-surface-container-lowest/80 px-6 py-5 text-sm text-on-surface-variant">
+                Metrics will appear after the analysis finishes.
+              </div>
+            )
           ) : (
             <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {metrics.map((metric, index) => (
@@ -783,8 +797,12 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error,
               <h2 className="font-headline text-2xl font-bold">AI Trainer Insights</h2>
             </div>
             <div className="space-y-3 rounded-3xl border border-outline-variant/10 bg-surface-container-lowest/80 p-6 text-sm text-on-surface-variant">
-              {insights.length === 0 ? (
-                <p>Insights will appear once the analysis completes.</p>
+              {!hasInsightsPayload ? (
+                insightsLoading ? (
+                  <p className="text-sm text-on-surface-variant">Please wait while we prepare your insights.</p>
+                ) : (
+                  <p>Insights will appear once the analysis completes.</p>
+                )
               ) : (
                 <div className="space-y-2">
                   {insights.map((insight, idx) => (
@@ -805,9 +823,15 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error,
             </div>
             <div className="rounded-3xl border border-outline-variant/10 bg-gradient-to-br from-surface-container-lowest/80 via-surface-container-low/70 to-primary/5 p-6 text-sm text-on-surface-variant shadow-[0_25px_60px_rgba(0,0,0,0.4)] backdrop-blur-lg">
               {recommendationSections.length === 0 ? (
-                <p className="text-sm text-on-surface-variant">
-                  We’re still generating your personalised plan. Check back once the analysis finishes.
-                </p>
+                !hasRecommendationsPayload && recommendationsLoading ? (
+                  <p className="text-sm text-on-surface-variant">
+                    Please wait while we tailor your recommendations.
+                  </p>
+                ) : (
+                  <p className="text-sm text-on-surface-variant">
+                    We’re still generating your personalised plan. Check back once the analysis finishes.
+                  </p>
+                )
               ) : (
                 <div className="space-y-5">
                   {recommendationSections.map((section) => (
@@ -863,11 +887,21 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error,
 
           <section className="space-y-4">
             <h2 className="font-headline text-2xl font-bold">Recommended Resources</h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {resources.map((resource) => (
-                <ResourceCard key={resource.title} {...resource} />
-              ))}
-            </div>
+            {hasResourcesPayload ? (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {resources.map((resource) => (
+                  <ResourceCard key={resource.title} {...resource} />
+                ))}
+              </div>
+            ) : resourcesLoading ? (
+              <div className="rounded-3xl border border-outline-variant/20 bg-surface-container-lowest/80 p-6 text-sm text-on-surface-variant shadow-[0_25px_60px_rgba(0,0,0,0.4)]">
+                Gathering curated resources… this may take a few seconds.
+              </div>
+            ) : (
+              <p className="text-sm text-on-surface-variant">
+                Resources will appear once the analysis completes.
+              </p>
+            )}
           </section>
 
           <div className="flex flex-wrap items-center justify-center gap-3">

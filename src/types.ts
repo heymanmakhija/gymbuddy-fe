@@ -76,10 +76,29 @@ export interface RecommendationsPayload {
   [key: string]: string[] | DietPlanMeals | string | undefined;
 }
 
+export interface InsightsResponseData {
+  targetGoal?: AnalysisTargetGoal;
+  metrics?: AnalysisMetric[];
+  insights?: string[];
+}
+
+export interface RecommendationsResponseData {
+  recommendations?: RecommendationsPayload | string[];
+}
+
+export interface ResourcesResponseData {
+  resources?: AnalysisResource[];
+}
+
 export interface AnalysisResponseData {
   targetGoal: AnalysisTargetGoal;
   metrics: AnalysisMetric[];
   insights: string[];
   recommendations: RecommendationsPayload | string[];
   resources: AnalysisResource[];
+}
+
+export interface MetricsResponseData {
+  targetGoal?: AnalysisTargetGoal;
+  metrics?: AnalysisMetric[];
 }
