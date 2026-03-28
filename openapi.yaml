@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: GymBuddy Backend Contract
-  version: 1.0.0
-  description: API surface that feeds the GymBuddy dashboard/workflow.
+  version: 1.1.0
+  description: API surface that backs the GymBuddy dashboard and workflow engine.
   contact:
     name: GymBuddy Platform Team
     email: contact@gymbuddy.example.com
@@ -10,23 +10,21 @@ servers:
   - url: https://api.gymbuddy.example.com
 tags:
   - name: Users
-    description: Operations around user creation and personalization.
-  - name: Activities
-    description: Manual body-stats uploads from the home screen.
-  - name: Analytics
-    description: Goal-based analysis results for the performance dashboard.
+    description: Operations around user onboarding and status.
   - name: Preferences
-    description: Persisted selections from the preferences screen.
+    description: Activity, dietary, and demographic preferences persisted per user.
+  - name: Analytics
+    description: Goal analysis, historical snapshots, and generated coaching content.
 paths:
-  /users:
+  /gb/users:
     post:
-      summary: Create a new user
-      description: Registers a user name so uploads, preferences, and reports can be tied to it.
+      summary: Create a user profile
+      description: Registers a new GymBuddy user so subsequent preferences, scans, and analyses can be associated.
       operationId: createUser
       tags:
         - Users
       requestBody:
-        description: User identity payload
+        description: Minimal payload needed to name the user.
         required: true
         content:
           application/json:
@@ -34,7 +32,7 @@ paths:
               $ref: "#/components/schemas/UserCreationRequest"
       responses:
         "201":
-          description: Created user
+          description: User registered
           content:
             application/json:
               schema:
@@ -42,57 +40,17 @@ paths:
         "400":
           $ref: "#/components/responses/ValidationError"
         "409":
-          description: Name already exists
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+          $ref: "#/components/responses/ConflictError"
 
-  /activity:
+  /gb/preferences/activity:
     post:
-      summary: Record a user activity
-      description: Store the manual body stats collected on the home screen.
-      operationId: recordActivity
-      tags:
-        - Activities
-      requestBody:
-        description: Latest weight/height/body-fat values from the manual log
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ActivityRequest"
-      responses:
-        "201":
-          description: Activity created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ActivityResponse"
-        "400":
-          $ref: "#/components/responses/ValidationError"
-        "404":
-          description: User not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "429":
-          description: Rate limited
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
-  /preferences/activity:
-    post:
-      summary: Persist the manual preferences screen values
-      description: Saves the selected activity level and dietary focus for the logged-in user.
-      operationId: saveUserPreferences
+      summary: Save manual preference selections
+      description: Stores the activity level, dietary focus, gender, and age selections for a user.
+      operationId: savePreferences
       tags:
         - Preferences
       requestBody:
-        description: User identifier plus preference selections
+        description: Preference snapshot for the identified user.
         required: true
         content:
           application/json:
@@ -100,7 +58,7 @@ paths:
               $ref: "#/components/schemas/PreferencesActivityRequest"
       responses:
         "200":
-          description: Preferences acknowledged
+          description: Preference snapshot persisted
           content:
             application/json:
               schema:
@@ -110,39 +68,15 @@ paths:
         "404":
           $ref: "#/components/responses/UserNotFound"
 
-  /data:
-    get:
-      summary: Retrieve dashboard-ready data for an existing user
-      description: Surface the latest metrics, preferences, and uploads for the selected user.
-      operationId: getUserData
-      tags:
-        - Users
-      parameters:
-        - name: userId
-          in: query
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Aggregated user data
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DataResponse"
-        "404":
-          $ref: "#/components/responses/UserNotFound"
-
-  /analyse:
+  /gb/analyse:
     post:
-      summary: Run dashboard analysis
-      description: Evaluate the sliders/text goal inputs and return dashboard-ready predictions.
-      operationId: analyzeGoals
+      summary: Run a fresh analysis based on the latest inputs
+      description: Accepts the latest manual scan inputs and goal sliders to drive the analysis workspace.
+      operationId: runAnalysis
       tags:
         - Analytics
       requestBody:
-        description: Scan or manual payload that fuels the analysis
+        description: Goal and body composition inputs that fuel the analytics pipeline.
         required: true
         content:
           application/json:
@@ -150,7 +84,7 @@ paths:
               $ref: "#/components/schemas/AnalysisRequest"
       responses:
         "200":
-          description: Analysis result
+          description: Analysis payload
           content:
             application/json:
               schema:
@@ -158,28 +92,25 @@ paths:
         "400":
           $ref: "#/components/responses/ValidationError"
         "503":
-          description: Service temporarily unavailable
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+          $ref: "#/components/responses/ServiceUnavailable"
 
-  /analyse/last/{userId}:
+  /gb/analyse/last/{userId}:
     get:
-      summary: Fetch the most recent analysis report
-      description: Returns the latest completed analysis for the current user.
-      operationId: getLastAnalysis
+      summary: Retrieve the most recent analysis
+      description: Returns the latest computed analysis report for the requested user.
+      operationId: getLatestAnalysis
       tags:
         - Analytics
       parameters:
         - name: userId
           in: path
           required: true
+          description: Identifier returned during onboarding.
           schema:
-            type: integer
+            type: string
       responses:
         "200":
-          description: Most recent analysis response
+          description: Previously generated analysis payload
           content:
             application/json:
               schema:
@@ -197,7 +128,20 @@ components:
         name:
           type: string
           minLength: 1
-          description: "Visible name for the user (unique)."
+          description: Displayed name used to tether uploads and preferences.
+
+    LatestManualInput:
+      type: object
+      properties:
+        weight:
+          type: number
+          description: Kilograms as entered during the last manual log.
+        bodyFat:
+          type: number
+          description: Body fat percentage recorded in the last manual log.
+        muscleMass:
+          type: number
+          description: Skeletal muscle mass (SMM) value stored for the latest input.
 
     UserResponse:
       type: object
@@ -210,70 +154,17 @@ components:
           properties:
             id:
               type: integer
+              description: Server-generated numeric identifier.
             name:
               type: string
             preferencesConfigured:
               type: boolean
+              description: Whether the user has completed the preferences screen.
             latestInput:
-              type: object
-              properties:
-                weight:
-                  type: number
-                bodyFat:
-                  type: number
-                muscleMass:
-                  type: number
-            createdAt:
-              type: string
-              format: date-time
-            updatedAt:
-              type: string
-              format: date-time
+              $ref: "#/components/schemas/LatestManualInput"
             hasAnalysis:
               type: boolean
-              description: Indicates whether an analysis report exists for this user.
-
-    ActivityRequest:
-      type: object
-      required:
-        - userId
-        - weight
-        - height
-        - bodyFat
-      properties:
-        userId:
-          type: integer
-        weight:
-          type: number
-          description: Latest body weight the user dialed in via the manual log (kg)
-        height:
-          type: number
-          description: Latest height entry (cm)
-        bodyFat:
-          type: number
-          description: Latest body fat percentage entry
-
-    ActivityResponse:
-      type: object
-      properties:
-        status:
-          type: string
-          example: success
-        data:
-          type: object
-          properties:
-            recordedAt:
-              type: string
-              format: date-time
-            metrics:
-              type: object
-              properties:
-                weight:
-                  type: number
-                height:
-                  type: number
-                bodyFat:
-                  type: number
+              description: Flags if there is any saved analysis for this user.
 
     PreferencesActivityRequest:
       type: object
@@ -286,22 +177,32 @@ components:
       properties:
         userId:
           type: string
-          format: uuid
+          description: Identifier returned from the onboarding step.
         activityLevel:
           type: string
-          description: Selection from the “Activity Level” cards.
+          description: Activity level selection from the preferences screen.
+          enum:
+            - sedentary
+            - light
+            - moderate
+            - active
+            - very-active
         dietaryFocus:
           type: array
           items:
             type: string
+          description: At least one dietary focus selected by the user.
         gender:
           type: string
-          description: Selection from the Gender cards.
+          enum:
+            - female
+            - male
+          description: Gender card selected on the preferences screen.
         age:
           type: integer
           minimum: 10
           maximum: 100
-          description: Age in years (between 10 and 100).
+          description: Age provided by the user (10-100).
 
     PreferencesResponse:
       type: object
@@ -325,59 +226,6 @@ components:
           type: string
         age:
           type: integer
-          description: Age in years.
-
-    Metrics:
-      type: object
-      properties:
-        weight:
-          type: number
-          format: float
-        bodyFat:
-          type: number
-          format: float
-        muscleMass:
-          type: number
-          format: float
-        recordedAt:
-          type: string
-          format: date-time
-
-    UploadRecord:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        type:
-          type: string
-        uploadedAt:
-          type: string
-          format: date-time
-
-    DataResponse:
-      type: object
-      properties:
-        status:
-          type: string
-          example: success
-        data:
-          type: object
-          properties:
-            userId:
-              type: string
-              format: uuid
-            preferences:
-              $ref: "#/components/schemas/Preference"
-            metrics:
-              $ref: "#/components/schemas/Metrics"
-            lastScanDate:
-              type: string
-              format: date-time
-            uploads:
-              type: array
-              items:
-                $ref: "#/components/schemas/UploadRecord"
 
     AnalysisRequest:
       type: object
@@ -392,28 +240,28 @@ components:
       properties:
         userId:
           type: string
-          format: uuid
+          description: Identifier returned when the user was created.
         weight:
           type: number
-          description: Latest measured body weight (kg)
+          description: Latest measured body weight (kg).
         height:
           type: number
-          description: User height (cm)
+          description: User height (cm).
         bodyFat:
           type: number
-          description: Latest measured body fat (%)
+          description: Latest body fat percentage.
         targetWeight:
           type: number
-          description: Slider value for the physique goal weight (kg)
+          description: Desired body weight set via the goal slider.
         targetBodyFat:
           type: number
-          description: Slider for goal body fat (%)
+          description: Desired body fat percentage set via the goal slider.
         targetTimelineMonths:
           type: integer
-          description: Number of months selected on the goal timeline slider
+          description: Goal timeline selected in months.
         customGoal:
           type: string
-          description: Text the user enters in the “Capture a goal” textarea
+          description: Optional free-form goal text from the capture field.
 
     AnalysisResponse:
       type: object
@@ -422,68 +270,84 @@ components:
           type: string
           example: success
         data:
-          type: object
-          properties:
-            targetGoal:
-              type: object
-              properties:
-                targetWeight:
-                  type: number
-                targetBodyFat:
-                  type: number
-                targetTimelineMonths:
-                  type: integer
-                customGoal:
-                  type: string
-            metrics:
-              type: array
-              items:
-                type: object
-                properties:
-                  title:
-                    type: string
-                  value:
-                    type: string
-                  unit:
-                    type: string
-                  change:
-                    type: string
-                  trend:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        month:
-                          type: string
-                        value:
-                          type: number
-            insights:
-              type: array
-              items:
-                type: string
-            recommendations:
-              type: array
-              items:
-                type: string
-            resources:
-              type: array
-              items:
-                type: object
-                properties:
-                  title:
-                    type: string
-                  image:
-                    type: string
-                    format: uri
-                  tag:
-                    type: string
-                  url:
-                    type: string
-                    format: uri
-                  details:
-                    type: array
-                    items:
-                      type: string
+          $ref: "#/components/schemas/AnalysisResponseData"
+
+    AnalysisResponseData:
+      type: object
+      properties:
+        targetGoal:
+          $ref: "#/components/schemas/AnalysisTargetGoal"
+        metrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisMetric"
+        insights:
+          type: array
+          items:
+            type: string
+        recommendations:
+          type: array
+          items:
+            type: string
+        resources:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisResource"
+
+    AnalysisTargetGoal:
+      type: object
+      properties:
+        targetWeight:
+          type: number
+        targetBodyFat:
+          type: number
+        targetTimelineMonths:
+          type: integer
+        customGoal:
+          type: string
+          nullable: true
+
+    AnalysisMetric:
+      type: object
+      properties:
+        title:
+          type: string
+        value:
+          type: string
+        unit:
+          type: string
+        change:
+          type: string
+        trend:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisTrendPoint"
+
+    AnalysisTrendPoint:
+      type: object
+      properties:
+        month:
+          type: string
+        value:
+          type: number
+
+    AnalysisResource:
+      type: object
+      properties:
+        title:
+          type: string
+        tag:
+          type: string
+        image:
+          type: string
+          format: uri
+        url:
+          type: string
+          format: uri
+        details:
+          type: array
+          items:
+            type: string
 
     ErrorResponse:
       type: object
@@ -495,7 +359,6 @@ components:
           type: string
         code:
           type: string
-
   responses:
     ValidationError:
       description: Invalid request payload
@@ -505,6 +368,18 @@ components:
             $ref: "#/components/schemas/ErrorResponse"
     UserNotFound:
       description: User does not exist
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ConflictError:
+      description: Resource already exists
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ServiceUnavailable:
+      description: Analysis service temporarily unavailable
       content:
         application/json:
           schema:
