@@ -18,7 +18,7 @@ const activityOptions: { value: ActivityLevel; label: string; description: strin
   { value: 'very-active', label: 'Very active', description: 'Higher-volume athlete load.' },
 ];
 
-const dietaryOptions = ['low-carb', 'high-protein', 'plant-forward', 'family-friendly'];
+const dietaryOptions = ['veg', 'non-veg', 'vegan'];
 const genderOptions: { value: Gender; label: string }[] = [
   { value: 'female', label: 'Female' },
   { value: 'male', label: 'Male' },
@@ -31,7 +31,7 @@ export default function PreferencesScreen({
   error,
 }: PreferencesScreenProps) {
   const [activityLevel, setActivityLevel] = useState<ActivityLevel>(initialPreferences?.activityLevel ?? 'moderate');
-  const [dietary, setDietary] = useState<string[]>(initialPreferences?.dietary ?? ['high-protein']);
+  const [dietary, setDietary] = useState<string[]>(initialPreferences?.dietary ?? ['veg']);
   const [gender, setGender] = useState<Gender>(initialPreferences?.gender ?? 'female');
   const [age, setAge] = useState(
     initialPreferences?.age != null ? `${initialPreferences.age}` : ''

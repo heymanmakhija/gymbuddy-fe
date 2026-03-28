@@ -58,10 +58,28 @@ export interface AnalysisTargetGoal {
   customGoal?: string;
 }
 
+export type DietPlanMealKey = 'breakfast' | 'lunch' | 'dinner';
+
+export interface DietPlanMeals {
+  breakfast?: string;
+  lunch?: string;
+  dinner?: string;
+  [key: string]: string | undefined;
+}
+
+export interface RecommendationsPayload {
+  nutrition?: string[];
+  dietPlan?: DietPlanMeals | string[] | string;
+  training?: string[];
+  recovery?: string[];
+  progressCheck?: string[];
+  [key: string]: string[] | DietPlanMeals | string | undefined;
+}
+
 export interface AnalysisResponseData {
   targetGoal: AnalysisTargetGoal;
   metrics: AnalysisMetric[];
   insights: string[];
-  recommendations: string[];
+  recommendations: RecommendationsPayload | string[];
   resources: AnalysisResource[];
 }

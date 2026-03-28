@@ -15,78 +15,270 @@ import type {
   AnalysisResponseData,
   AnalysisResource,
   AnalysisTargetGoal,
+  DietPlanMealKey,
+  DietPlanMeals,
 } from '../types';
 import { PDFDownloadLink, Document, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 
-const DEFAULT_METRICS: AnalysisMetric[] = [
-  {
-    title: 'Body Weight',
-    value: '78.4',
-    unit: 'kg',
-    change: '+0.2%',
-    trend: [
-      { month: 'JAN', value: 76.5 },
-      { month: 'FEB', value: 77.2 },
-      { month: 'MAR', value: 77.8 },
-      { month: 'APR', value: 78.1 },
-      { month: 'MAY', value: 78.3 },
-      { month: 'JUN', value: 78.4 },
-    ],
-  },
-  {
-    title: 'Body Mass Index',
-    value: '23.8',
-    unit: 'kg/m²',
-    change: '+0.1',
-    trend: [
-      { month: 'JAN', value: 23.5 },
-      { month: 'FEB', value: 23.6 },
-      { month: 'MAR', value: 23.7 },
-      { month: 'APR', value: 23.7 },
-      { month: 'MAY', value: 23.8 },
-      { month: 'JUN', value: 23.8 },
-    ],
-  },
-  {
-    title: 'Body Fat %',
-    value: '14.8',
-    unit: '%',
-    change: '-1.4%',
-    trend: [
-      { month: 'JAN', value: 16.2 },
-      { month: 'FEB', value: 15.8 },
-      { month: 'MAR', value: 15.4 },
-      { month: 'APR', value: 15.1 },
-      { month: 'MAY', value: 14.9 },
-      { month: 'JUN', value: 14.8 },
-    ],
-  },
-  {
-    title: 'Muscle Mass',
-    value: '34.2',
-    unit: 'kg',
-    change: '+2.1%',
-    trend: [
-      { month: 'JAN', value: 32.5 },
-      { month: 'FEB', value: 33.1 },
-      { month: 'MAR', value: 33.5 },
-      { month: 'APR', value: 33.8 },
-      { month: 'MAY', value: 34.0 },
-      { month: 'JUN', value: 34.2 },
-    ],
-  },
+const RECOMMENDATION_ICONS: Record<string, string> = {
+  nutrition: '🍽️',
+  dietPlan: '🥗',
+  training: '🏋️',
+  recovery: '😴',
+  progressCheck: '📊',
+};
+
+const RECOMMENDATION_ORDER = [
+  'nutrition',
+  'dietPlan',
+  'training',
+  'recovery',
+  'progressCheck',
 ];
 
-const DEFAULT_INSIGHTS = [
-  'Current: 78.4 kg, 14.8% BF → fat mass 11.6 kg and lean mass 58.1 kg.',
-  'Target: 78.4 kg, 12.0% BF → target fat mass 9.4 kg and lean mass 59.0 kg (small recomposition).',
-];
+const RECOMMENDATION_LABELS: Record<string, string> = {
+  nutrition: 'Nutrition (Daily Basics)',
+  dietPlan: 'Diet Plan',
+  training: 'Training',
+  recovery: 'Recovery',
+  progressCheck: 'Progress Check',
+};
 
-const DEFAULT_RECOMMENDATIONS = [
-  'Maintain protein intake at 1.6–2.2 g/kg to preserve muscle while trimming body fat.',
-  'Keep weekly resistance training volume at 12–16 hard weekly sets per muscle group.',
-];
+const DIET_PLAN_MEAL_ORDER: DietPlanMealKey[] = ['breakfast', 'lunch', 'dinner'];
+const DIET_PLAN_MEAL_LABELS: Record<DietPlanMealKey, string> = {
+  breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
+};
 
+const isDietPlanCategory = (category: string) => category === 'dietPlan';
+
+const toTitleCase = (value: string) =>
+  value
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+
+const padTwoDigits = (value: number) => value.toString().padStart(2, '0');
+
+const buildReportFileName = (userName: string | undefined, timestamp: Date) => {
+  const cleanedName = (userName ?? 'user')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '_')
+    .replace(/[^a-z0-9_]/g, '');
+  const finalName = cleanedName || 'user';
+  const day = padTwoDigits(timestamp.getDate());
+  const month = padTwoDigits(timestamp.getMonth() + 1);
+  const year = timestamp.getFullYear();
+  const hour = padTwoDigits(timestamp.getHours());
+  const minute = padTwoDigits(timestamp.getMinutes());
+  return `${finalName}_recommendations_report_${day}_${month}_${year}_${hour}_${minute}`;
+};
+
+interface RecommendationSection {
+  category: string;
+  label: string;
+  icon: string;
+  points: string[];
+}
+
+interface DietPlanMeal {
+  key: DietPlanMealKey;
+  label: string;
+  content: string;
+}
+
+const buildRecommendationSectionsFromArray = (items: string[] = []): RecommendationSection[] => {
+  const grouped = new Map<string, string[]>();
+
+  items.forEach((item) => {
+    const trimmed = item.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    const match = trimmed.match(/^([^:]+):\s*(.*)$/);
+    let category = 'general';
+    let detail = trimmed;
+
+    if (match) {
+      category = match[1].trim().toLowerCase();
+      detail = match[2].trim();
+      if (detail.toLowerCase().startsWith(`${category}:`)) {
+        detail = detail.slice(category.length + 1).trim();
+      }
+    }
+
+    if (!detail) {
+      return;
+    }
+
+    if (!grouped.has(category)) {
+      grouped.set(category, []);
+    }
+    grouped.get(category)!.push(detail);
+  });
+
+  const createSection = (category: string) => ({
+    category,
+    label: RECOMMENDATION_LABELS[category] ?? toTitleCase(category),
+    icon: RECOMMENDATION_ICONS[category] ?? '💡',
+    points: grouped.get(category) ?? [],
+  });
+
+  const orderedSections: RecommendationSection[] = [];
+  RECOMMENDATION_ORDER.forEach((key) => {
+    if (grouped.has(key)) {
+      orderedSections.push(createSection(key));
+    }
+  });
+
+  const extras = Array.from(grouped.keys())
+    .filter((key) => !RECOMMENDATION_ORDER.includes(key))
+    .map(createSection);
+
+  return [...orderedSections, ...extras];
+};
+
+const getStringArray = (value: unknown): string[] | undefined => {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const points = value
+    .map((item) => (typeof item === 'string' ? item.trim() : ''))
+    .filter(Boolean);
+  return points.length ? points : undefined;
+};
+
+const buildRecommendationSectionsFromObject = (input: Record<string, unknown>): RecommendationSection[] => {
+  const createSection = (category: string, points: string[]): RecommendationSection => ({
+    category,
+    label: RECOMMENDATION_LABELS[category] ?? toTitleCase(category),
+    icon: RECOMMENDATION_ICONS[category] ?? '💡',
+    points,
+  });
+
+  const seen = new Set<string>();
+  const orderedSections: RecommendationSection[] = [];
+
+  RECOMMENDATION_ORDER.forEach((key) => {
+    if (seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    if (isDietPlanCategory(key)) {
+      return;
+    }
+    const points = getStringArray(input[key]);
+    if (points) {
+      orderedSections.push(createSection(key, points));
+    }
+  });
+
+  const extras = Object.keys(input)
+    .filter((key) => !seen.has(key) && !isDietPlanCategory(key))
+    .map((key) => {
+      const points = getStringArray(input[key]);
+      if (!points) {
+        return null;
+      }
+      seen.add(key);
+      return createSection(key, points);
+    })
+    .filter((section): section is RecommendationSection => section !== null);
+
+  return [...orderedSections, ...extras];
+};
+
+const buildRecommendationSectionsFromInput = (
+  input?: AnalysisResponseData['recommendations']
+): RecommendationSection[] => {
+  if (!input) {
+    return [];
+  }
+  if (Array.isArray(input)) {
+    return buildRecommendationSectionsFromArray(input);
+  }
+  return buildRecommendationSectionsFromObject(input);
+};
+
+const parseLegacyDietPlanString = (value: string): DietPlanMeals => {
+  const normalized: DietPlanMeals = {};
+  const regex = /(Breakfast|Lunch|Evening|Dinner)\s*([\s\S]*?)(?=(Breakfast|Lunch|Evening|Dinner)|$)/gi;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(value))) {
+    const heading = match[1]?.toLowerCase() as DietPlanMealKey | undefined;
+    const detail = match[2]?.trim();
+    if (!heading || !detail) {
+      continue;
+    }
+    if (!DIET_PLAN_MEAL_ORDER.includes(heading)) {
+      continue;
+    }
+    normalized[heading] = detail;
+  }
+
+  return normalized;
+};
+
+const buildDietPlanMealsFromInput = (
+  input?: AnalysisResponseData['recommendations']
+): DietPlanMeal[] => {
+  if (!input || Array.isArray(input)) {
+    return [];
+  }
+
+  const rawDietPlan = input.dietPlan;
+  if (!rawDietPlan) {
+    return [];
+  }
+
+  const normalized: DietPlanMeals = {};
+
+  if (typeof rawDietPlan === 'string') {
+    Object.assign(normalized, parseLegacyDietPlanString(rawDietPlan));
+  } else if (Array.isArray(rawDietPlan)) {
+    Object.assign(normalized, parseLegacyDietPlanString(rawDietPlan.join('\n\n')));
+  } else {
+    Object.entries(rawDietPlan).forEach(([key, value]) => {
+      if (!value || typeof value !== 'string') {
+        return;
+      }
+      const normalizedKey = key.toLowerCase();
+      if (!DIET_PLAN_MEAL_ORDER.includes(normalizedKey as DietPlanMealKey)) {
+        return;
+      }
+      normalized[normalizedKey as DietPlanMealKey] = value.trim();
+    });
+  }
+
+  return DIET_PLAN_MEAL_ORDER.map((key) => {
+    const content = normalized[key];
+    if (!content) {
+      return null;
+    }
+    return {
+      key,
+      label: DIET_PLAN_MEAL_LABELS[key],
+      content: content.replace(
+        /^(breakfast|lunch|evening|dinner)\s*[:\-–—]*\s*/i,
+        ''
+      ).trim(),
+    };
+  }).filter((meal): meal is DietPlanMeal => Boolean(meal));
+};
+
+const formatRecommendationPoint = (point: string) => {
+  const [maybeLabel, ...rest] = point.split(':');
+  if (!rest.length) {
+    return { label: undefined, detail: point.trim() };
+  }
+  const detail = rest.join(':').trim();
+  return { label: maybeLabel.trim(), detail };
+};
 const DEFAULT_RESOURCES: AnalysisResource[] = [
   {
     title: 'Lean Hypertrophy Diet',
@@ -155,18 +347,18 @@ const createPdfStyles = (theme: Theme) =>
     section: {
       marginBottom: 20,
     },
-    sectionTitle: {
+     sectionTitle: {
       fontSize: 14,
       fontWeight: 'bold',
       marginBottom: 8,
       color: themePalette[theme].sectionTitle,
     },
-    paragraph: {
-      fontSize: 11,
-      lineHeight: 1.5,
-      marginBottom: 4,
-      color: themePalette[theme].text,
-    },
+      paragraph: {
+        fontSize: 11,
+        lineHeight: 1.5,
+        marginBottom: 4,
+        color: themePalette[theme].text,
+      },
     metricGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -233,9 +425,11 @@ interface PerformanceReportDocumentProps {
   targetGoal?: AnalysisTargetGoal;
   metrics: AnalysisMetric[];
   insights: string[];
-  recommendations: string[];
+  recommendationSections: RecommendationSection[];
+  dietPlanMeals: DietPlanMeal[];
   resources: AnalysisResource[];
   pdfStyles: ReturnType<typeof createPdfStyles>;
+  generatedAt: Date;
 }
 
 const PerformanceReportDocument: FC<PerformanceReportDocumentProps> = ({
@@ -243,16 +437,18 @@ const PerformanceReportDocument: FC<PerformanceReportDocumentProps> = ({
   targetGoal,
   metrics,
   insights,
-  recommendations,
+  recommendationSections,
+  dietPlanMeals,
   resources,
   pdfStyles,
+  generatedAt,
 }) => (
   <Document>
     <Page size="A4" style={pdfStyles.page}>
       <View style={pdfStyles.header}>
         <Text style={pdfStyles.title}>Performance Dashboard</Text>
         <Text style={pdfStyles.subTitle}>{userName ? `${userName}'s insights` : 'Performance highlights'}</Text>
-        <Text style={pdfStyles.generated}>Generated {new Date().toLocaleString()}</Text>
+        <Text style={pdfStyles.generated}>Generated {generatedAt.toLocaleString()}</Text>
       </View>
       {targetGoal && (
         <View style={pdfStyles.section}>
@@ -291,14 +487,39 @@ const PerformanceReportDocument: FC<PerformanceReportDocumentProps> = ({
       </View>
       <View style={pdfStyles.section}>
         <Text style={pdfStyles.sectionTitle}>Recommendations</Text>
-        {recommendations.map((rec, index) => (
-          <Text key={`rec-${index}`} style={pdfStyles.paragraph}>
-            {index + 1}. {rec}
-          </Text>
-        ))}
+        {recommendationSections.length === 0 ? (
+          <Text style={pdfStyles.paragraph}>Recommendations will appear once the analysis completes.</Text>
+        ) : (
+          recommendationSections.map((section) => (
+            <View key={`rec-section-${section.category}`} style={{ marginBottom: 6 }}>
+              <Text style={{ ...pdfStyles.paragraph, fontWeight: '700', marginBottom: 2 }}>
+                {section.label}
+              </Text>
+              {section.points.map((point, pointIndex) => {
+                const { label, detail } = formatRecommendationPoint(point);
+                const content = detail || point;
+                return (
+                  <Text key={`pdf-point-${section.category}-${pointIndex}`} style={pdfStyles.paragraph}>
+                    • {label ? `${label}: ` : ''}
+                    {content}
+                  </Text>
+                );
+              })}
+            </View>
+          ))
+        )}
       </View>
-    </Page>
-    <Page size="A4" style={pdfStyles.page}>
+      {dietPlanMeals.length > 0 && (
+        <View style={pdfStyles.section}>
+          <Text style={pdfStyles.sectionTitle}>Diet Plan</Text>
+          {dietPlanMeals.map((meal) => (
+            <View key={`diet-plan-${meal.key}`} style={{ marginBottom: 6 }}>
+              <Text style={pdfStyles.metricTitle}>{meal.label}</Text>
+              <Text style={pdfStyles.paragraph}>{meal.content}</Text>
+            </View>
+          ))}
+        </View>
+      )}
       <View style={pdfStyles.section}>
         <Text style={pdfStyles.sectionTitle}>Recommended Resources</Text>
         {resources.map((resource) => (
@@ -421,8 +642,19 @@ const ResourceCard: FC<ResourceCardProps> = ({ title, image, tag, url, details }
   </motion.a>
 );
 
-const RecommendationItem: FC<{ text: string }> = ({ text }) => (
-  <p className="text-sm leading-relaxed text-on-surface">{text}</p>
+interface DietPlanCardProps {
+  label: string;
+  content: string;
+}
+
+const DietPlanCard: FC<DietPlanCardProps> = ({ label, content }) => (
+  <motion.div
+    whileHover={{ y: -4 }}
+    className="h-full rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/80 p-5 shadow-[0_16px_35px_rgba(15,23,42,0.08)] transition-transform"
+  >
+    <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">{label}</p>
+    <p className="mt-3 text-sm leading-relaxed text-on-surface whitespace-pre-line">{content}</p>
+  </motion.div>
 );
 
 interface PerformanceDashboardProps {
@@ -441,13 +673,21 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error,
     headerRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
   }, []);
 
-  const metrics = data?.metrics ?? DEFAULT_METRICS;
-  const insights = data?.insights ?? DEFAULT_INSIGHTS;
-  const recommendations = data?.recommendations ?? DEFAULT_RECOMMENDATIONS;
+  const metrics = data?.metrics ?? [];
+  const insights = data?.insights ?? [];
+  const rawRecommendations = data?.recommendations;
   const resources = data?.resources ?? DEFAULT_RESOURCES;
   const targetGoal = data?.targetGoal;
-
-
+  const recommendationSections = useMemo(
+    () => buildRecommendationSectionsFromInput(rawRecommendations),
+    [rawRecommendations]
+  );
+  const dietPlanMeals = useMemo(() => buildDietPlanMealsFromInput(rawRecommendations), [rawRecommendations]);
+  const reportGeneratedAt = useMemo(() => new Date(), []);
+  const reportFileName = useMemo(() => buildReportFileName(userName, reportGeneratedAt), [
+    userName,
+    reportGeneratedAt,
+  ]);
   const reportDoc = useMemo(
     () => (
       <PerformanceReportDocument
@@ -455,12 +695,14 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error,
         targetGoal={targetGoal}
         metrics={metrics}
         insights={insights}
-        recommendations={recommendations}
+        recommendationSections={recommendationSections}
+        dietPlanMeals={dietPlanMeals}
         resources={resources}
         pdfStyles={createPdfStyles(theme)}
+        generatedAt={reportGeneratedAt}
       />
     ),
-    [metrics, insights, recommendations, resources, targetGoal, theme, userName]
+    [metrics, insights, recommendationSections, resources, targetGoal, theme, userName, reportGeneratedAt, dietPlanMeals]
   );
 
   return (
@@ -519,15 +761,21 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error,
             </div>
           )}
 
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {metrics.map((metric, index) => (
-              <MetricCard
-                key={metric.title}
-                {...metric}
-                color={index % 2 === 1 ? '#006571' : undefined}
-              />
-            ))}
-          </section>
+          {metrics.length === 0 ? (
+            <div className="rounded-3xl border border-outline-variant/10 bg-surface-container-lowest/80 px-6 py-5 text-sm text-on-surface-variant">
+              Metrics will appear after the analysis finishes.
+            </div>
+          ) : (
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {metrics.map((metric, index) => (
+                <MetricCard
+                  key={metric.title}
+                  {...metric}
+                  color={index % 2 === 1 ? '#006571' : undefined}
+                />
+              ))}
+            </section>
+          )}
 
           <section className="space-y-4">
             <div className="flex items-center gap-3">
@@ -535,21 +783,81 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error,
               <h2 className="font-headline text-2xl font-bold">AI Trainer Insights</h2>
             </div>
             <div className="space-y-3 rounded-3xl border border-outline-variant/10 bg-surface-container-lowest/80 p-6 text-sm text-on-surface-variant">
-              {insights.map((insight, idx) => (
-                <p key={`insight-${idx}`}>{insight}</p>
-              ))}
+              {insights.length === 0 ? (
+                <p>Insights will appear once the analysis completes.</p>
+              ) : (
+                <div className="space-y-2">
+                  {insights.map((insight, idx) => (
+                    <div key={`insight-${idx}`} className="flex gap-2 text-sm leading-relaxed text-on-surface-variant">
+                      <span className="text-primary font-semibold">•</span>
+                      <p>{insight}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
 
           <section className="space-y-4">
             <div className="flex items-center gap-3">
               <h2 className="font-headline text-2xl font-bold text-on-surface">Recommendations</h2>
-              <span className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Tailored plan</span>
+              <span className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Actionable steps</span>
             </div>
-            <div className="rounded-3xl border border-outline-variant/20 bg-gradient-to-br from-surface-container-lowest/80 via-surface-container-low/70 to-primary/5 p-6 space-y-4 shadow-[0_25px_60px_rgba(0,0,0,0.4)] backdrop-blur-lg">
-              {recommendations.map((item, idx) => (
-                <RecommendationItem key={`rec-${idx}`} text={item} />
-              ))}
+            <div className="rounded-3xl border border-outline-variant/10 bg-gradient-to-br from-surface-container-lowest/80 via-surface-container-low/70 to-primary/5 p-6 text-sm text-on-surface-variant shadow-[0_25px_60px_rgba(0,0,0,0.4)] backdrop-blur-lg">
+              {recommendationSections.length === 0 ? (
+                <p className="text-sm text-on-surface-variant">
+                  We’re still generating your personalised plan. Check back once the analysis finishes.
+                </p>
+              ) : (
+                <div className="space-y-5">
+                  {recommendationSections.map((section) => (
+                    <div
+                      key={`rec-section-${section.category}`}
+                      className="space-y-3 border-b border-outline-variant/20 pb-4 last:border-b-0 last:pb-0"
+                    >
+                      <div className="flex items-center gap-2 text-sm font-semibold text-on-surface">
+                        <span className="text-lg">{section.icon}</span>
+                        {section.label}
+                      </div>
+                      <div className="space-y-2 pl-3">
+                        {section.points.map((point, pointIndex) => {
+                          const { label, detail } = formatRecommendationPoint(point);
+                          const content = detail || point;
+                          return (
+                            <div
+                              key={`point-${section.category}-${pointIndex}`}
+                              className="flex gap-2 text-sm leading-relaxed text-on-surface-variant"
+                            >
+                              <span className="text-primary font-semibold">•</span>
+                              <p>
+                                {label ? (
+                                  <>
+                                    <span className="font-semibold">{label}:</span> {content}
+                                  </>
+                                ) : (
+                                  content
+                                )}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {dietPlanMeals.length > 0 && (
+                <div className="mt-6 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Diet Plan</p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {dietPlanMeals.map((meal) => (
+                      <DietPlanCard key={`diet-plan-${meal.key}`} label={meal.label} content={meal.content} />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 
@@ -571,7 +879,7 @@ export default function PerformanceDashboard({ onReturn, data, isLoading, error,
               <span className="shine-overlay" aria-hidden="true"></span>
               <span className="relative z-10">Close report</span>
             </button>
-            <PDFDownloadLink document={reportDoc} fileName="performance-dashboard.pdf" style={{ textDecoration: 'none' }}>
+            <PDFDownloadLink document={reportDoc} fileName={reportFileName} style={{ textDecoration: 'none' }}>
               {({ loading }) => (
                 <span
                   className={`relative inline-flex items-center justify-center rounded-2xl border border-outline-variant/40 bg-surface-container-lowest/90 px-6 py-3 text-sm font-semibold text-on-surface shadow-sm transition hover:border-primary hover:text-primary ${
