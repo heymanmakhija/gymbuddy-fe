@@ -348,13 +348,13 @@ export default function HomeScreen({
           </div>
 
           <p className="text-sm text-on-surface-variant">
-            Describe the next milestone you want to chase - your diet, training focus, or lifestyle comment.
-          </p>
+            Write the next milestone you are aiming for - your diet, training or lifestyle comment.
+          </p>s
 
           <textarea
             value={customGoal}
             onChange={(e) => setCustomGoal(e.target.value)}
-            placeholder="e.g., Drop 2% body fat while maintaining strength; warm-up mobility focus for shoulders."
+            placeholder="e.g., Drop 2% body fat, maintain strength levels; warm-up mobility focus: shoulders."
             className="w-full min-h-[120px] resize-none rounded-2xl border border-outline-variant/40 bg-surface-container-highest/70 p-4 text-sm font-body leading-6 focus:border-primary focus:ring-2 focus:ring-primary/30 transition"
           />
 
@@ -370,7 +370,7 @@ export default function HomeScreen({
             <h3 className="text-xl font-headline font-bold text-on-surface">Analysis & AI</h3>
           </div>
           <p className="text-sm text-on-surface-variant">
-            Please wait — we are assembling a detailed report and crafting actionable recommendations.
+            Please wait - we are building a detailed report and creating recommendations.
           </p>
           <button
             type="button"

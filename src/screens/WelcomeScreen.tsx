@@ -69,7 +69,7 @@ export default function WelcomeScreen({
               Plan your workouts & meals<br /> <span className="text-primary">for faster results</span>
             </h1>
             <p className="text-on-surface font-body leading-relaxed max-w-xs mx-auto opacity-80">
-              Tell us your goals and we’ll help you follow a simple plan to stay on track.
+              Let us know your goals and we'll assist you in sticking to a simple plan..
             </p>
           </section>
 

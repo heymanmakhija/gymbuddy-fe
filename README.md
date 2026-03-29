@@ -2,6 +2,12 @@
 
 This project ships a single-page Vite app with a guided onboarding flow and a dashboard tuned for uploading body stats, capturing goals, and previewing AI-powered recommendations.
 
+## Latest changes
+
+- Dashboard metrics/cards now load from `/gb/analyse/metrics`, keeping insights/recos/resources split into separate async calls so each section renders as soon as its API response arrives.
+- Diet-plan handling supports the newer `recommendations.dietPlan` shape (per-meal cards) while still parsing legacy strings when needed.
+- OpenAPI docs (`openapi.yaml`) and TypeScript types describe the new `/gb/analyse/{insights,recommendations,resources,metrics}` responses in full instead of a single monolithic `analysis` payload.
+
 ## Screens overview
 
 1. **Welcome screen** – the entry point. Users enter their name before the app advances to preferences.

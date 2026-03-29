@@ -100,10 +100,10 @@ export default function PreferencesScreen({
         <div className="space-y-3 text-center">
           <p className="text-xs uppercase tracking-[0.4em] text-on-surface-variant font-label">Preferences</p>
           <h2 className="text-3xl font-headline font-bold text-on-surface leading-tight">
-            Tell us how you move & fuel your body
+            Tell us how you move and fuel your body
           </h2>
           <p className="text-sm text-on-surface-variant max-w-2xl mx-auto">
-            Locking in your training load and dietary focus lets the planner curate realistic blocks.
+            Locking in your training load and dietary focus allows us to curate realistic blocks.
           </p>
         </div>
 
