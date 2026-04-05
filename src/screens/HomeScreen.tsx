@@ -41,33 +41,47 @@ interface ReuseStatsToggleRowProps {
   checked: boolean;
   onToggle: (value: boolean) => void;
   disabled?: boolean;
-  subtext?: string;
+  dateText?: string;
+  statsText?: string;
 }
 
-const ReuseStatsToggleRow: FC<ReuseStatsToggleRowProps> = ({ checked, onToggle, disabled, subtext }) => (
-  <div className="rounded-2xl border border-outline-variant/20 bg-surface-container-highest/70 p-4 flex items-center justify-between gap-4">
-    <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-surface-container-low/60">
-        <RotateCcw size={18} />
+const ReuseStatsToggleRow: FC<ReuseStatsToggleRowProps> = ({
+  checked,
+  onToggle,
+  disabled,
+  dateText,
+  statsText,
+}) => (
+  <div className="rounded-2xl border border-outline-variant/20 bg-surface-container-highest/70 p-4 space-y-3">
+    <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-surface-container-low/60">
+          <RotateCcw size={18} />
+        </div>
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-on-surface">Reuse stats from last scan</p>
+          {dateText ? (
+            <p className="text-xs text-on-surface-variant leading-relaxed">{dateText}</p>
+          ) : null}
+          {statsText ? (
+            <p className="text-xs text-on-surface text-[0.78rem] leading-relaxed tracking-wide">
+              {statsText}
+            </p>
+          ) : null}
+        </div>
       </div>
-      <div>
-        <p className="text-sm font-semibold text-on-surface">Reuse stats from last scan</p>
-        {subtext ? (
-          <p className="text-xs text-on-surface-variant">{subtext}</p>
-        ) : null}
-      </div>
+      <label className="relative inline-flex items-center cursor-pointer">
+        <input
+          type="checkbox"
+          className="sr-only peer"
+          checked={checked}
+          onChange={(event) => onToggle(event.target.checked)}
+          disabled={disabled}
+        />
+        <div className="w-12 h-6 rounded-full bg-on-surface-variant/20 transition peer-focus:ring-2 peer-focus:ring-primary peer-checked:bg-primary peer-disabled:opacity-40"></div>
+        <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-6 peer-disabled:opacity-40"></span>
+      </label>
     </div>
-    <label className="relative inline-flex items-center cursor-pointer">
-      <input
-        type="checkbox"
-        className="sr-only peer"
-        checked={checked}
-        onChange={(event) => onToggle(event.target.checked)}
-        disabled={disabled}
-      />
-      <div className="w-12 h-6 rounded-full bg-on-surface-variant/20 transition peer-focus:ring-2 peer-focus:ring-primary peer-checked:bg-primary peer-disabled:opacity-40"></div>
-      <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-6 peer-disabled:opacity-40"></span>
-    </label>
   </div>
 );
 
@@ -105,10 +119,11 @@ export default function HomeScreen({
         new Date(lastScan.date)
       )
     : '';
-  const manualEntryReuseSubtext = scanLabel
-    ? `Last scan: ${scanLabel}`
-    : 'Upload a scan to enable this quick toggle.';
   const lastScanHeight = lastScan?.height ?? userHeight;
+  const manualEntryDateText = lastScan ? scanLabel : undefined;
+  const manualEntryStatsText = lastScan
+    ? `${lastScan.weight.toFixed(1)} kg · ${lastScan.bodyFat.toFixed(1)}% body fat · ${Math.round(lastScanHeight)} cm`
+    : undefined;
 
   const [reuseLastScanStats, setReuseLastScanStats] = useState(false);
 
@@ -275,17 +290,13 @@ export default function HomeScreen({
               </div>
               <div className="space-y-3 relative z-10">
                 {lastScan && (
-                  <>
-                    <ReuseStatsToggleRow
-                      checked={reuseLastScanStats}
-                      onToggle={(value) => setReuseLastScanStats(value)}
-                      disabled={reuseToggleDisabled}
-                      subtext={manualEntryReuseSubtext}
-                    />
-                    <p className="text-xs text-on-surface-variant">
-                      {lastScan.weight.toFixed(2)} kg · {lastScan.bodyFat.toFixed(2)}% body fat · Height {Math.round(lastScanHeight)} cm
-                    </p>
-                  </>
+                  <ReuseStatsToggleRow
+                    checked={reuseLastScanStats}
+                    onToggle={(value) => setReuseLastScanStats(value)}
+                    disabled={reuseToggleDisabled}
+                    dateText={manualEntryDateText}
+                    statsText={manualEntryStatsText}
+                  />
                 )}
                 <StyledInput label="Weight" unit="kg" value={manualWeight} onChange={setManualWeight} min={40} max={160} step={0.5} />
                 <StyledInput label="Height" unit="cm" value={manualHeight} onChange={setManualHeight} min={140} max={210} step={1} />
