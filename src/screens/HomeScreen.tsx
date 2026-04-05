@@ -108,6 +108,7 @@ export default function HomeScreen({
   const manualEntryReuseSubtext = scanLabel
     ? `Last scan: ${scanLabel}`
     : 'Upload a scan to enable this quick toggle.';
+  const lastScanHeight = lastScan?.height ?? userHeight;
 
   const [reuseLastScanStats, setReuseLastScanStats] = useState(false);
 
@@ -117,7 +118,7 @@ export default function HomeScreen({
       setBodyFat(lastScan.bodyFat);
       setManualWeight(lastScan.weight);
       setManualFat(lastScan.bodyFat);
-      setManualHeight(userHeight);
+      setManualHeight(lastScan.height ?? userHeight);
       return;
     }
     setWeight(defaultWeight);
@@ -273,16 +274,18 @@ export default function HomeScreen({
                 </div>
               </div>
               <div className="space-y-3 relative z-10">
-                <ReuseStatsToggleRow
-                  checked={reuseLastScanStats}
-                  onToggle={(value) => setReuseLastScanStats(value)}
-                  disabled={reuseToggleDisabled}
-                  subtext={manualEntryReuseSubtext}
-                />
                 {lastScan && (
-                  <p className="text-xs text-on-surface-variant">
-                    {lastScan.weight.toFixed(2)} kg · {lastScan.bodyFat.toFixed(2)}% body fat · Height {userHeight} cm
-                  </p>
+                  <>
+                    <ReuseStatsToggleRow
+                      checked={reuseLastScanStats}
+                      onToggle={(value) => setReuseLastScanStats(value)}
+                      disabled={reuseToggleDisabled}
+                      subtext={manualEntryReuseSubtext}
+                    />
+                    <p className="text-xs text-on-surface-variant">
+                      {lastScan.weight.toFixed(2)} kg · {lastScan.bodyFat.toFixed(2)}% body fat · Height {Math.round(lastScanHeight)} cm
+                    </p>
+                  </>
                 )}
                 <StyledInput label="Weight" unit="kg" value={manualWeight} onChange={setManualWeight} min={40} max={160} step={0.5} />
                 <StyledInput label="Height" unit="cm" value={manualHeight} onChange={setManualHeight} min={140} max={210} step={1} />
@@ -429,45 +432,51 @@ export default function HomeScreen({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35 }}
-          className="bg-surface-container-lowest/80 backdrop-blur-sm rounded-3xl p-6 shadow-[0_4px_40px_rgba(44,47,48,0.04)] border border-outline-variant/10 space-y-4"
+          className="space-y-4"
         >
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-headline font-bold text-on-surface">Analysis & AI</h3>
-          </div>
-          <p className="text-sm text-on-surface-variant">
-            Please wait - we are building a detailed report and creating recommendations.
-          </p>
-          <button
-            type="button"
-            disabled={isAnalyzing}
-            aria-busy={isAnalyzing}
-            className="relative overflow-hidden flex items-center justify-between rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-5 py-4 w-full text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
-            onClick={() =>
-              onRunAnalysis({
-                weight: manualWeight,
-                height: manualHeight,
-                bodyFat: manualFat,
-                targetWeight: weight,
-                targetBodyFat: bodyFat,
-                targetTimelineMonths: durationMonths[targetDuration],
-                customGoal,
-              })
-            }
-          >
-            <span className="shine-overlay" aria-hidden="true"></span>
-            <span className="relative z-10 flex items-center justify-between w-full">
-              <span>{isAnalyzing ? 'Preparing your report…' : 'View analysis report'}</span>
-              <ArrowRight size={16} />
-            </span>
-          </button>
-          {isAnalyzing && (
-            <p className="text-xs text-left text-on-surface-variant animate-pulse">
-              The report takes about 10 seconds — sit tight while we summarize weights, goals, and training suggestions.
+          <div className="bg-surface-container-lowest/80 backdrop-blur-sm rounded-3xl p-6 shadow-[0_4px_40px_rgba(44,47,48,0.04)] border border-outline-variant/10 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xl font-headline font-bold text-on-surface">Analysis & AI</h3>
+            </div>
+            <p className="text-sm text-on-surface-variant min-h-[48px]">
+              {isAnalyzing
+                ? 'Please wait - we are building a detailed report and creating recommendations.'
+                : 'Tap “View analysis report” below to generate your next insights.'}
             </p>
-          )}
-          {analysisError && (
-            <p className="text-xs text-right text-red-400">{analysisError}</p>
-          )}
+          </div>
+          <div className="space-y-2">
+            <button
+              type="button"
+              disabled={isAnalyzing}
+              aria-busy={isAnalyzing}
+              className="relative overflow-hidden flex items-center justify-between rounded-2xl bg-gradient-to-r from-primary to-secondary text-on-primary px-5 py-4 w-full text-sm font-semibold shadow-lg shadow-primary/30 transition hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
+              onClick={() =>
+                onRunAnalysis({
+                  weight: manualWeight,
+                  height: manualHeight,
+                  bodyFat: manualFat,
+                  targetWeight: weight,
+                  targetBodyFat: bodyFat,
+                  targetTimelineMonths: durationMonths[targetDuration],
+                  customGoal,
+                })
+              }
+            >
+              <span className="shine-overlay" aria-hidden="true"></span>
+              <span className="relative z-10 flex items-center justify-between w-full">
+                <span>{isAnalyzing ? 'Preparing your report…' : 'View analysis report'}</span>
+                <ArrowRight size={16} />
+              </span>
+            </button>
+            {isAnalyzing && (
+              <p className="text-xs text-left text-on-surface-variant animate-pulse">
+                The report takes about 10 seconds — sit tight while we summarize weights, goals, and training suggestions.
+              </p>
+            )}
+            {analysisError && (
+              <p className="text-xs text-right text-red-400">{analysisError}</p>
+            )}
+          </div>
         </motion.section>
       </div>
     </div>

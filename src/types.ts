@@ -26,6 +26,7 @@ export interface LastScanSnapshot {
   weight: number;
   bodyFat: number;
   smm: number;
+  height: number;
   date: string;
   status?: string;
 }

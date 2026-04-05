@@ -740,11 +740,6 @@ export default function PerformanceDashboard({
         </header>
 
         <div className="px-6 pb-12 space-y-8">
-          {isLoading && (
-            <div className="rounded-2xl border border-primary/20 bg-surface-container-high/70 px-6 py-4 text-sm text-on-surface-variant">
-              Gathering the latest analysis... this may take a few seconds.
-            </div>
-          )}
           {error && !isLoading && (
             <div className="rounded-2xl border border-red-500/40 bg-red-500/10 px-6 py-4 text-sm text-red-400">
               {error}

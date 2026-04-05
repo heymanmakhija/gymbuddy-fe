@@ -40,7 +40,9 @@ interface CreateUserResponse {
     latestInput?: {
       weight: number;
       bodyFat: number;
-      muscleMass: number;
+      muscleMass?: number;
+      smm?: number;
+      height?: number;
     };
     hasAnalysis?: boolean;
   };
@@ -164,23 +166,23 @@ export default function App() {
     });
   };
 
-  const buildMetricsRequestFromAnalysis = (
-    analysis: AnalysisResponseData | null,
-    scan: LastScanSnapshot | null
-  ): AnalysisInput | null => {
-    if (!analysis?.targetGoal || !scan) {
-      return null;
-    }
-    return {
-      weight: scan.weight,
-      height: userHeight,
-      bodyFat: scan.bodyFat,
-      targetWeight: analysis.targetGoal.targetWeight,
-      targetBodyFat: analysis.targetGoal.targetBodyFat,
-      targetTimelineMonths: analysis.targetGoal.targetTimelineMonths,
-      customGoal: analysis.targetGoal.customGoal ?? '',
-    };
+const buildMetricsRequestFromAnalysis = (
+  analysis: AnalysisResponseData | null,
+  scan: LastScanSnapshot | null
+): AnalysisInput | null => {
+  if (!analysis?.targetGoal || !scan) {
+    return null;
+  }
+  return {
+    weight: scan.weight,
+    height: scan.height ?? userHeight,
+    bodyFat: scan.bodyFat,
+    targetWeight: analysis.targetGoal.targetWeight,
+    targetBodyFat: analysis.targetGoal.targetBodyFat,
+    targetTimelineMonths: analysis.targetGoal.targetTimelineMonths,
+    customGoal: analysis.targetGoal.customGoal ?? '',
   };
+};
 
   const handleStart = (name: string) => {
     const trimmedName = name.trim();
@@ -225,11 +227,14 @@ export default function App() {
       .then((body) => {
     setUserId(String(body.data.id));
         setUserName(body.data.name ?? payloadName);
-        if (body.data.latestInput) {
+        const latestInput = body.data.latestInput;
+        if (latestInput) {
+          const muscleMass = latestInput.muscleMass ?? latestInput.smm ?? 0;
           setLastScan({
-            weight: body.data.latestInput.weight,
-            bodyFat: body.data.latestInput.bodyFat,
-            smm: body.data.latestInput.muscleMass,
+            weight: latestInput.weight,
+            bodyFat: latestInput.bodyFat,
+            smm: muscleMass,
+            height: latestInput.height ?? userHeight,
             date: new Date().toISOString(),
             status: 'LATEST',
           });

@@ -243,9 +243,15 @@ components:
         bodyFat:
           type: number
           description: Body fat percentage recorded in the last manual log.
-        smm:
+        height:
+          type: number
+          description: Height in centimeters recorded during the latest input.
+        muscleMass:
           type: number
           description: Skeletal muscle mass (SMM) value stored for the latest input.
+        smm:
+          type: number
+          description: Legacy skeletal muscle mass value (same as muscleMass).
 
     UserResponse:
       type: object
