@@ -325,8 +325,10 @@ export default function HomeScreen({
             {/* Weight Goal Slider */}
             <div className="space-y-4">
               <div className="flex justify-between items-center">
-                <label className="font-headline font-bold text-on-surface-variant uppercase text-xs tracking-widest">Target Weight (kg)</label>
-                <span className="text-2xl font-headline font-bold text-primary">{weight.toFixed(1)}</span>
+                <label className="font-headline font-bold text-on-surface-variant uppercase text-xs tracking-widest">Target Weight</label>
+                <span className="text-2xl font-headline font-bold text-primary">
+                  {weight.toFixed(1)} <span className="text-xs font-semibold uppercase tracking-[0.3em] text-on-surface-variant">kg</span>
+                </span>
               </div>
               <div className="relative pt-2">
                 <input 
@@ -344,8 +346,10 @@ export default function HomeScreen({
             {/* Body Fat Goal Slider */}
             <div className="space-y-4">
               <div className="flex justify-between items-center">
-                <label className="font-headline font-bold text-on-surface-variant uppercase text-xs tracking-widest">Target Body Fat (%)</label>
-                <span className="text-2xl font-headline font-bold text-secondary">{bodyFat.toFixed(1)}</span>
+                <label className="font-headline font-bold text-on-surface-variant uppercase text-xs tracking-widest">Target Body Fat</label>
+                <span className="text-2xl font-headline font-bold text-secondary">
+                  {bodyFat.toFixed(1)} <span className="text-xs font-semibold uppercase tracking-[0.3em] text-on-surface-variant">%</span>
+                </span>
               </div>
               <div className="relative pt-2">
                 <input 
