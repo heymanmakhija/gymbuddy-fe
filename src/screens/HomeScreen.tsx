@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { ArrowRight, CloudUpload, FileEdit, RotateCcw } from 'lucide-react';
-import { useState, type FC } from 'react';
+import { useEffect, useState, type FC } from 'react';
 import type { AnalysisMetric, LastScanSnapshot, PreferenceSnapshot } from '../types';
 import LogoIcon from '../components/LogoIcon';
 
@@ -31,6 +31,40 @@ const StepNumberBadge: FC<{ number: number }> = ({ number }) => (
   </span>
 );
 
+interface ReuseStatsToggleRowProps {
+  checked: boolean;
+  onToggle: (value: boolean) => void;
+  disabled?: boolean;
+  subtext?: string;
+}
+
+const ReuseStatsToggleRow: FC<ReuseStatsToggleRowProps> = ({ checked, onToggle, disabled, subtext }) => (
+  <div className="rounded-2xl border border-outline-variant/20 bg-surface-container-highest/70 p-4 flex items-center justify-between gap-4">
+    <div className="flex items-center gap-3">
+      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-surface-container-low/60">
+        <RotateCcw size={18} />
+      </div>
+      <div>
+        <p className="text-sm font-semibold text-on-surface">Reuse stats from last scan</p>
+        {subtext ? (
+          <p className="text-xs text-on-surface-variant">{subtext}</p>
+        ) : null}
+      </div>
+    </div>
+    <label className="relative inline-flex items-center cursor-pointer">
+      <input
+        type="checkbox"
+        className="sr-only peer"
+        checked={checked}
+        onChange={(event) => onToggle(event.target.checked)}
+        disabled={disabled}
+      />
+      <div className="w-12 h-6 rounded-full bg-on-surface-variant/20 transition peer-focus:ring-2 peer-focus:ring-primary peer-checked:bg-primary peer-disabled:opacity-40"></div>
+      <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-6 peer-disabled:opacity-40"></span>
+    </label>
+  </div>
+);
+
 export default function HomeScreen({
   userName,
   preferences,
@@ -57,7 +91,7 @@ export default function HomeScreen({
   const targetLabel = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }).format(
     targetDate
   );
-  const manualDefaults = { weight: 78, height: 160, fat: 20.5 };
+  const manualDefaults = { weight: 70, height: 165, fat: 20 };
   const [manualWeight, setManualWeight] = useState(manualDefaults.weight);
   const [manualHeight, setManualHeight] = useState(manualDefaults.height);
   const [manualFat, setManualFat] = useState(manualDefaults.fat);
@@ -66,18 +100,29 @@ export default function HomeScreen({
         new Date(lastScan.date)
       )
     : '';
+  const manualEntryReuseSubtext = scanLabel
+    ? `Last scan: ${scanLabel}`
+    : 'Upload a scan to enable this quick toggle.';
 
-  const copyLastScanInputs = () => {
-    if (!lastScan) {
-      return;
+  const [reuseLastScanStats, setReuseLastScanStats] = useState(false);
+
+  useEffect(() => {
+    if (reuseLastScanStats && lastScan) {
+      setWeight(lastScan.weight);
+      setBodyFat(lastScan.bodyFat);
+      setManualWeight(lastScan.weight);
+      setManualFat(lastScan.bodyFat);
+      setManualHeight(userHeight);
     }
+  }, [reuseLastScanStats, lastScan, userHeight]);
 
-    setWeight(lastScan.weight);
-    setBodyFat(lastScan.bodyFat);
-    setManualWeight(lastScan.weight);
-    setManualFat(lastScan.bodyFat);
-    setManualHeight(userHeight);
-  };
+  useEffect(() => {
+    if (!lastScan) {
+      setReuseLastScanStats(false);
+    }
+  }, [lastScan]);
+
+  const reuseToggleDisabled = !lastScan;
 
   const formatGenderLabel = (gender: PreferenceSnapshot['gender']) =>
     gender.charAt(0).toUpperCase() + gender.slice(1);
@@ -215,22 +260,19 @@ export default function HomeScreen({
                     <p className="text-lg font-headline font-bold text-on-surface mt-1">Quick log</p>
                   </div>
                 </div>
-                {lastScan && (
-                  <div className="flex flex-col items-center gap-1 text-center">
-                    <button
-                      type="button"
-                      onClick={copyLastScanInputs}
-                      className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-on-surface transition hover:border-primary hover:text-primary"
-                    >
-                      Reuse last scan stats
-                    </button>
-                    <p className="text-xs text-on-surface-variant">
-                      {lastScan.weight.toFixed(2)} kg · {lastScan.bodyFat.toFixed(2)}% body fat · Height {userHeight} cm
-                    </p>
-                  </div>
-                )}
               </div>
               <div className="space-y-3 relative z-10">
+                <ReuseStatsToggleRow
+                  checked={reuseLastScanStats}
+                  onToggle={(value) => setReuseLastScanStats(value)}
+                  disabled={reuseToggleDisabled}
+                  subtext={manualEntryReuseSubtext}
+                />
+                {lastScan && (
+                  <p className="text-xs text-on-surface-variant">
+                    {lastScan.weight.toFixed(2)} kg · {lastScan.bodyFat.toFixed(2)}% body fat · Height {userHeight} cm
+                  </p>
+                )}
                 <StyledInput label="Weight" unit="kg" value={manualWeight} onChange={setManualWeight} min={40} max={160} step={0.5} />
                 <StyledInput label="Height" unit="cm" value={manualHeight} onChange={setManualHeight} min={140} max={210} step={1} />
                 <StyledInput label="Body Fat" unit="%" value={manualFat} onChange={setManualFat} min={2} max={40} step={0.5} />
@@ -310,25 +352,25 @@ export default function HomeScreen({
               <label className="font-headline font-bold text-on-surface-variant uppercase text-xs tracking-widest">Target Timeline</label>
               <span className="text-sm font-bold text-primary">{durationOptions[targetDuration]}</span>
             </div>
-            <div className="relative pt-2">
-              <input
-                type="range"
-                min={0}
-                max={durationOptions.length - 1}
-                step={1}
-                value={targetDuration}
-                onChange={(e) => setTargetDuration(Number(e.target.value))}
-                className="w-full h-2 bg-surface-container-highest rounded-full appearance-none cursor-pointer accent-primary"
-              />
-              <div className="flex justify-between text-[10px] text-on-surface-variant mt-2 uppercase tracking-[0.3em]">
-                {['1M', '3M', '6M', '1Y'].map((label) => (
-                  <span key={label}>{label}</span>
-                ))}
-              </div>
+          <div className="relative pt-2">
+            <input
+              type="range"
+              min={0}
+              max={durationOptions.length - 1}
+              step={1}
+              value={targetDuration}
+              onChange={(e) => setTargetDuration(Number(e.target.value))}
+              className="w-full h-2 bg-surface-container-highest rounded-full appearance-none cursor-pointer accent-primary"
+            />
+            <div className="flex justify-between text-[10px] text-on-surface-variant mt-2 uppercase tracking-[0.3em]">
+              {['1M', '3M', '6M', '1Y'].map((label) => (
+                <span key={label}>{label}</span>
+              ))}
             </div>
           </div>
+        </div>
 
-          {/* Action Buttons */}
+        {/* Action Buttons */}
           <div className="pt-4 flex gap-4">
             <div className="flex justify-end">
               <button
