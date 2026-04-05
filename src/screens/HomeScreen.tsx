@@ -349,7 +349,7 @@ export default function HomeScreen({
 
           <p className="text-sm text-on-surface-variant">
             Write the next milestone you are aiming for - your diet, training or lifestyle comment.
-          </p>s
+          </p>
 
           <textarea
             value={customGoal}

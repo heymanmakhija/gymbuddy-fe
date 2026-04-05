@@ -756,7 +756,7 @@ export default function PerformanceDashboard({
                 <div>
                   <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Physique Goal</p>
                   <h3 className="text-2xl font-headline font-bold text-on-surface mt-1">
-                    {targetGoal.targetWeight} kg · {targetGoal.targetBodyFat}% BF
+                    {targetGoal.targetWeight} kg · {targetGoal.targetBodyFat}% body fat
                   </h3>
                 </div>
                 <span className="rounded-full bg-primary/10 px-4 py-1 text-xs font-bold text-primary uppercase tracking-[0.3em]">
@@ -873,7 +873,7 @@ export default function PerformanceDashboard({
               {dietPlanMeals.length > 0 && (
                 <div className="mt-6 space-y-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Diet Plan</p>
+                    <p className="text-xs uppercase tracking-[0.3em] text-on-surface-variant">Sample Diet Plan</p>
                   </div>
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {dietPlanMeals.map((meal) => (
