@@ -31,6 +31,12 @@ const StepNumberBadge: FC<{ number: number }> = ({ number }) => (
   </span>
 );
 
+const MANUAL_ENTRY_DEFAULTS = {
+  weight: 70,
+  height: 165,
+  fat: 20,
+};
+
 interface ReuseStatsToggleRowProps {
   checked: boolean;
   onToggle: (value: boolean) => void;
@@ -91,10 +97,9 @@ export default function HomeScreen({
   const targetLabel = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }).format(
     targetDate
   );
-  const manualDefaults = { weight: 70, height: 165, fat: 20 };
-  const [manualWeight, setManualWeight] = useState(manualDefaults.weight);
-  const [manualHeight, setManualHeight] = useState(manualDefaults.height);
-  const [manualFat, setManualFat] = useState(manualDefaults.fat);
+  const [manualWeight, setManualWeight] = useState(MANUAL_ENTRY_DEFAULTS.weight);
+  const [manualHeight, setManualHeight] = useState(MANUAL_ENTRY_DEFAULTS.height);
+  const [manualFat, setManualFat] = useState(MANUAL_ENTRY_DEFAULTS.fat);
   const scanLabel = lastScan?.date
     ? new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(
         new Date(lastScan.date)
@@ -113,8 +118,14 @@ export default function HomeScreen({
       setManualWeight(lastScan.weight);
       setManualFat(lastScan.bodyFat);
       setManualHeight(userHeight);
+      return;
     }
-  }, [reuseLastScanStats, lastScan, userHeight]);
+    setWeight(defaultWeight);
+    setBodyFat(defaultBodyFat);
+    setManualWeight(MANUAL_ENTRY_DEFAULTS.weight);
+    setManualHeight(MANUAL_ENTRY_DEFAULTS.height);
+    setManualFat(MANUAL_ENTRY_DEFAULTS.fat);
+  }, [reuseLastScanStats, lastScan, userHeight, defaultWeight, defaultBodyFat]);
 
   useEffect(() => {
     if (!lastScan) {
@@ -280,9 +291,9 @@ export default function HomeScreen({
               <button
                 type="button"
                 onClick={() => {
-                  setManualWeight(manualDefaults.weight);
-                  setManualHeight(manualDefaults.height);
-                  setManualFat(manualDefaults.fat);
+                  setManualWeight(MANUAL_ENTRY_DEFAULTS.weight);
+                  setManualHeight(MANUAL_ENTRY_DEFAULTS.height);
+                  setManualFat(MANUAL_ENTRY_DEFAULTS.fat);
                 }}
                 className="relative z-10 mt-4 w-full px-4 py-2 rounded-2xl border border-outline-variant/50 text-xs font-semibold uppercase tracking-[0.3em] text-on-surface-variant hover:border-primary hover:text-primary transition"
               >
