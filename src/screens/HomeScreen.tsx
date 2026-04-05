@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { ArrowRight, CloudUpload, FileEdit, RotateCcw } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type FC } from 'react';
 import type { AnalysisMetric, LastScanSnapshot, PreferenceSnapshot } from '../types';
 import LogoIcon from '../components/LogoIcon';
 
@@ -24,6 +24,12 @@ interface HomeScreenProps {
   hasPreviousAnalysis: boolean;
   userHeight: number;
 }
+
+const StepNumberBadge: FC<{ number: number }> = ({ number }) => (
+  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0F766E] text-lg font-bold text-white shadow-[0_12px_24px_rgba(15,118,110,0.35)]">
+    {number}
+  </span>
+);
 
 export default function HomeScreen({
   userName,
@@ -179,7 +185,10 @@ export default function HomeScreen({
 
         {/* Log Body Stats */}
         <section className="space-y-4">
-          <h3 className="text-xl font-headline font-bold text-on-surface">Log Body Stats</h3>
+          <div className="flex items-center gap-4">
+            <StepNumberBadge number={1} />
+            <h3 className="text-xl font-headline font-bold text-on-surface">Log Body Stats</h3>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Upload Card */}
             <div className="flex flex-col items-center justify-center p-8 bg-surface-container-lowest/80 backdrop-blur-sm rounded-3xl border-2 border-dashed border-outline-variant/30">
@@ -248,10 +257,13 @@ export default function HomeScreen({
           transition={{ delay: 0.2 }}
           className="space-y-6"
         >
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-4">
+              <StepNumberBadge number={2} />
               <h3 className="text-xl font-headline font-bold text-on-surface">Set Physique Goals</h3>
-              <span className="text-primary font-bold text-sm">Target: {targetLabel}</span>
             </div>
+            <span className="text-primary font-bold text-sm">Target: {targetLabel}</span>
+          </div>
 
           <div className="bg-surface-container-low/80 backdrop-blur-sm rounded-3xl p-8 space-y-10 shadow-sm border border-outline-variant/10">
             {/* Weight Goal Slider */}
@@ -341,23 +353,23 @@ export default function HomeScreen({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="space-y-4 bg-surface-container-lowest/80 backdrop-blur-sm rounded-3xl p-6 shadow-[0_4px_40px_rgba(44,47,48,0.04)] border border-outline-variant/10"
+          className="space-y-6"
         >
-          <div className="flex justify-between items-center">
+          <div className="flex items-center gap-4">
+            <StepNumberBadge number={3} />
             <h3 className="text-xl font-headline font-bold text-on-surface">Capture a Goal</h3>
           </div>
-
-          <p className="text-sm text-on-surface-variant">
-            Write the next milestone you are aiming for - your diet, training or lifestyle comment.
-          </p>
-
-          <textarea
-            value={customGoal}
-            onChange={(e) => setCustomGoal(e.target.value)}
-            placeholder="e.g., Drop 2% body fat, maintain strength levels; warm-up mobility focus: shoulders."
-            className="w-full min-h-[120px] resize-none rounded-2xl border border-outline-variant/40 bg-surface-container-highest/70 p-4 text-sm font-body leading-6 focus:border-primary focus:ring-2 focus:ring-primary/30 transition"
-          />
-
+          <div className="space-y-4 bg-surface-container-low/80 backdrop-blur-sm rounded-3xl p-6 shadow-sm border border-outline-variant/10">
+            <p className="text-sm text-on-surface-variant">
+              Write the next milestone you are aiming for—your diet, training, or lifestyle comment.
+            </p>
+            <textarea
+              value={customGoal}
+              onChange={(e) => setCustomGoal(e.target.value)}
+              placeholder="e.g., Drop 2% body fat, maintain strength levels; warm-up mobility focus: shoulders."
+              className="w-full min-h-[150px] resize-none rounded-2xl border border-outline-variant/40 bg-surface-container-highest/70 p-4 text-sm font-body leading-6 focus:border-primary focus:ring-2 focus:ring-primary/30 transition"
+            />
+          </div>
         </motion.section>
 
         <motion.section
